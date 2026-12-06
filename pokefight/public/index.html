@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PokeFight (Single-User)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div class="logo">P</div><div><h1>PokeFight</h1><div class="sub">Single-user · local save</div></div></div>
+    <div class="stats">
+      <div class="pill">Wins <b id="wins">0</b></div>
+      <div class="pill">Losses <b id="losses">0</b></div>
+      <div class="pill">Coins <b id="coins">50</b></div>
+      <div class="pill">📍 <b id="locName">Pallet Town</b></div>
+      <button class="btn" id="saveBtn">Save now</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab on" data-screen="battle">Battle</button>
+    <button class="tab" data-screen="map">Map</button>
+    <button class="tab" data-screen="pc">PC</button>
+    <button class="tab" data-screen="dex">Dex</button>
+    <button class="tab" data-screen="team">Team</button>
+    <button class="tab" data-screen="settings">Settings</button>
+  </nav>
+
+  <main>
+    <section id="screen-battle" class="screen active"></section>
+    <section id="screen-map" class="screen"></section>
+    <section id="screen-pc" class="screen"></section>
+    <section id="screen-dex" class="screen"></section>
+    <section id="screen-team" class="screen"></section>
+    <section id="screen-settings" class="screen"></section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-06T18:20:44.357Z",
+  "updatedAt": "2026-12-06T18:21:44.361Z",
+  "name": "Trainer",
+  "wins": 0,
+  "losses": 0,
+  "coins": 50,
+  "medals": 0,
+  "location": "route1",
+  "team": [
+    "c_1796581244357"
+  ],
+  "box": [],
+  "instances": {
+    "c_1796581244357": {
+      "species": "cindercub",
+      "level": 5,
+      "exp": 0,
+      "moves": [
+        "Kindle",
+        "Cinder Bite",
+        "Flare Burst"
+      ]
+    },
+    "c_1796581291079_7968": {
+      "species": "pebblit",
+      "level": 6,
+      "exp": 0,
+      "moves": [
+        "Pebble Toss",
+        "Boulder Drop",
+        "Mud Shot"
+      ]
+    }
+  },
+  "dex": {
+    "cindercub": {
+      "seen": true,
+      "caught": true
+    },
+    "pebblit": {
+      "seen": true,
+      "caught": false
+    }
+  },
+  "awards": [],
+  "events": {},
+  "settings": {
+    "mute": false,
+    "speed": 2
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-06T18:20:42.414Z",
+  "updatedAt": "2026-12-06T18:21:42.968Z",
+  "name": "Trainer",
+  "wins": 0,
+  "losses": 0,
+  "coins": 50,
+  "medals": 0,
+  "location": "pallet",
+  "team": [],
+  "box": [
+    "c_1796581242414"
+  ],
+  "instances": {
+    "c_1796581242414": {
+      "species": "cindercub",
+      "level": 5,
+      "exp": 0,
+      "moves": [
+        "Kindle",
+        "Cinder Bite",
+        "Flare Burst"
+      ]
+    }
+  },
+  "dex": {
+    "cindercub": {
+      "seen": true,
+      "caught": true
+    }
+  },
+  "awards": [],
+  "events": {},
+  "settings": {
+    "mute": false,
+    "speed": 2
+  }
+}
