@@ -227,25 +227,25 @@ const MOVES = {
 };
 
 const CREATURES = [
-  {id:'cindercub',name:'Cindercub',type:'Ember',shape:'beast',base:{hp:78,atk:62,def:52,spd:62},moves:['Kindle','Cinder Bite','Flare Burst']},
-  {id:'pyrovern',name:'Pyrovern',type:'Ember',shape:'wing',base:{hp:92,atk:74,def:58,spd:54},moves:['Cinder Bite','Flare Burst','Kindle']},
-  {id:'ripplefin',name:'Ripplefin',type:'Tide',shape:'fin',base:{hp:88,atk:58,def:64,spd:58},moves:['Splash Jet','Tidal Crush','Aqua Veil']},
-  {id:'gulpmaw',name:'Gulpmaw',type:'Tide',shape:'beast',base:{hp:84,atk:66,def:60,spd:62},moves:['Tidal Crush','Splash Jet','Aqua Veil']},
-  {id:'mossling',name:'Mossling',type:'Leaf',shape:'spike',base:{hp:90,atk:60,def:66,spd:50},moves:['Vine Snap','Thorn Rush','Sun Soak']},
-  {id:'thornox',name:'Thornox',type:'Leaf',shape:'shell',base:{hp:86,atk:70,def:64,spd:52},moves:['Thorn Rush','Vine Snap','Sun Soak']},
-  {id:'zaplet',name:'Zaplet',type:'Spark',shape:'orb',base:{hp:72,atk:68,def:48,spd:76},moves:['Static Snap','Thunder Rush','Glimmer']},
-  {id:'voltrix',name:'Voltrix',type:'Spark',shape:'wing',base:{hp:76,atk:76,def:52,spd:70},moves:['Thunder Rush','Static Snap','Glimmer']},
-  {id:'pebblit',name:'Pebblit',type:'Stone',shape:'shell',base:{hp:96,atk:64,def:78,spd:40},moves:['Pebble Toss','Boulder Drop','Mud Shot']},
-  {id:'galecrest',name:'Galecrest',type:'Gale',shape:'wing',base:{hp:80,atk:66,def:54,spd:78},moves:['Gust','Sky Dive','Glimmer']},
-  {id:'duskling',name:'Duskling',type:'Umbra',shape:'serpent',base:{hp:82,atk:72,def:56,spd:66},moves:['Shadow Lash','Nightfall','Mud Shot']},
-  {id:'lumina',name:'Lumina',type:'Lumen',shape:'orb',base:{hp:84,atk:68,def:60,spd:64},moves:['Dawn Beam','Glimmer','Sun Soak']},
+  {id:'cindercub',name:'Cindercub',type:'Ember',shape:'beast',base:{hp:73,atk:70,def:48,spd:65},moves:['Kindle','Cinder Bite','Flare Burst']},
+  {id:'pyrovern',name:'Pyrovern',type:'Ember',shape:'wing',base:{hp:86,atk:83,def:53,spd:57},moves:['Cinder Bite','Flare Burst','Kindle']},
+  {id:'ripplefin',name:'Ripplefin',type:'Tide',shape:'fin',base:{hp:83,atk:65,def:59,spd:61},moves:['Splash Jet','Tidal Crush','Aqua Veil']},
+  {id:'gulpmaw',name:'Gulpmaw',type:'Tide',shape:'beast',base:{hp:79,atk:74,def:55,spd:65},moves:['Tidal Crush','Splash Jet','Aqua Veil']},
+  {id:'mossling',name:'Mossling',type:'Leaf',shape:'spike',base:{hp:85,atk:67,def:61,spd:53},moves:['Vine Snap','Thorn Rush','Sun Soak']},
+  {id:'thornox',name:'Thornox',type:'Leaf',shape:'shell',base:{hp:81,atk:78,def:59,spd:55},moves:['Thorn Rush','Vine Snap','Sun Soak']},
+  {id:'zaplet',name:'Zaplet',type:'Spark',shape:'orb',base:{hp:68,atk:76,def:44,spd:80},moves:['Static Snap','Thunder Rush','Glimmer']},
+  {id:'voltrix',name:'Voltrix',type:'Spark',shape:'wing',base:{hp:71,atk:85,def:48,spd:74},moves:['Thunder Rush','Static Snap','Glimmer']},
+  {id:'pebblit',name:'Pebblit',type:'Stone',shape:'shell',base:{hp:90,atk:72,def:72,spd:42},moves:['Pebble Toss','Boulder Drop','Mud Shot']},
+  {id:'galecrest',name:'Galecrest',type:'Gale',shape:'wing',base:{hp:75,atk:74,def:50,spd:82},moves:['Gust','Sky Dive','Glimmer']},
+  {id:'duskling',name:'Duskling',type:'Umbra',shape:'serpent',base:{hp:77,atk:81,def:52,spd:69},moves:['Shadow Lash','Nightfall','Mud Shot']},
+  {id:'lumina',name:'Lumina',type:'Lumen',shape:'orb',base:{hp:79,atk:76,def:55,spd:67},moves:['Dawn Beam','Glimmer','Sun Soak']},
 ];
 
 const LS_KEY='pokefighter.save.v1';
 const SAVE_VERSION=1;
 const START_LEVEL=5;
 const MAX_LEVEL=60;
-const CHARGE_RATE=36;
+const CHARGE_RATE=44;
 
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;if(amt>=0){r=r+(255-r)*amt;g=g+(255-g)*amt;b=b+(255-b)*amt;}else{const k=1+amt;r*=k;g*=k;b*=k;}const h=v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0');return '#'+h(r)+h(g)+h(b);}
 function sprite(c,size=64){
@@ -268,7 +268,7 @@ function sprite(c,size=64){
 
 function statsFor(c,level){
   const L=Math.max(1,Math.min(MAX_LEVEL,level||1));const g=L-1;
-  return {hp:Math.round(c.base.hp*(1+0.075*g)),atk:Math.round(c.base.atk*(1+0.06*g)),def:Math.round(c.base.def*(1+0.06*g)),spd:Math.round(c.base.spd*(1+0.035*g))};
+  return {hp:Math.round(c.base.hp*(1+0.055*g)),atk:Math.round(c.base.atk*(1+0.06*g)*1.18),def:Math.round(c.base.def*(1+0.06*g)*0.78),spd:Math.round(c.base.spd*(1+0.035*g)*1.05)};
 }
 function expToNext(level){return 30+level*12;}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
@@ -361,7 +361,7 @@ function chooseMove(me,foe){
   const hpFrac=me.hp/me.maxHp;
   for(const m of list){
     let score;
-    if(m.heal){score= hpFrac<0.55 ? (0.55-hpFrac)*400+50 : 8;}
+    if(m.heal){score= hpFrac<0.42 ? (0.42-hpFrac)*420+45 : 6;}
     else {const eff=EFFECT[m.type][foe.type]||1;score=m.power*eff+Math.random()*16;}
     if(score>bestScore){second=best;secondScore=bestScore;best=m;bestScore=score;}
     else if(score>secondScore){second=m;secondScore=score;}
@@ -583,15 +583,14 @@ function awardProgress(state,win,enemyAvg,survivors){
 
 // rAF loop
 let lastTs=0;
-function frame(ts){
-  if(!lastTs) lastTs=ts;
-  let dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
-  if(battle && !paused && !battle.over){
-    stepBattle(battle,dt*speed);
-    updateBattleCards();
-    if(battle.over) finishBattle();
-  }
-  requestAnimationFrame(frame);
+function tick(){
+  if(!battle || paused || battle.over) { lastTs=0; return; }
+  const now=performance.now();
+  if(!lastTs) lastTs=now;
+  let dt=Math.min(0.05,(now-lastTs)/1000);lastTs=now;
+  stepBattle(battle,dt*speed);
+  updateBattleCards();
+  if(battle.over) finishBattle();
 }
 
 // controls
@@ -610,6 +609,7 @@ $('startBattle').onclick=()=>{
   battle=createBattle(ta,et);
   setupBattleUI();
   paused=false;$('pauseBtn').textContent='Pause';
+  lastTs=0;
   setSpeed(2);
   showBattle();
 };
@@ -653,7 +653,7 @@ function downloadSave(){
   } else state=newGame();
   if(!state||!state.team||state.team.length!==6){ if(!state) state=newGame(); }
   renderAll();
-  requestAnimationFrame(frame);
+  setInterval(tick,16);
 })();
 
 // expose
