@@ -52,19 +52,27 @@ Ultimates cannot be drafted or mastered, and a counter only cuts them to 60%.
 - Every failed attempt grants **insight**: the demon returns 8% weaker and you deal 10% more damage per attempt, so repeated tries genuinely improve your odds.
 - A rare **Heavenly Fate Token** (5% drop from a stage win) bypasses a major gate instantly. It is consumed from the home screen.
 
+## Face, sects and manuals
+
+- **Face** is reputation, 0–100. Wins raise it (more for later stages), losses and forfeits lower it. Each rank — Noticed, Respected, Renowned, Living Legend — adds a manual discount and a larger victory purse.
+- **Sects** are a permanent choice of three: Sword Pavilion, Cloud Palm Sect or Iron Fist Temple. Joining grants the sect's opening art and one lesson point; every win earns another (bosses earn two). Each sect has three passive lessons (HP/Qi, school damage, guard, healing, dodge or a low-health defence).
+- The **Wandering Peddler** sells three manuals for coins. Stock is fixed until your next victory, each manual can be bought once, and prices rise with tier. Movement-art manuals cost extra. The stock pool is limited by the stages you have unlocked.
+
 ## Rivals
 
 Ten stages, each with a distinct school and portrait: Bandit Scout, Rogue Blade, Iron Monk, Silent Fingers, Twin Palm Adept, Crimson Swordsman, Shadow Blade, Venom Sage, Sword Saint, and the Demon Cult Elder. Defeating a stage unlocks the next and offers a draft of two new arts.
+
+Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Saint, Demon Cult Elder; the Elder has two extra phases). Crossing a health threshold shifts their stance, restores Qi and adds techniques, shown by phase pips on their plate and a red enrage aura.
 
 ## Saves
 
 - Progress lives in `localStorage` under `murim_duel_v2`.
 - **Export Save** downloads a timestamped JSON file; **Import Save** validates and migrates it (rejects invalid files and newer versions).
-- Transfers include realm level, XP, major attempts, tokens, learned arts, mastery and avatar.
+- Transfers include realm level, XP, major attempts, tokens, learned arts, mastery, avatar, coins, face, sect lessons and purchased manuals.
 
 ## In-game help
 
-- **Codex** (header button) explains the counter ring, Flow, ultimates, Qi, stances, realms and tokens.
+- **Codex** (header button) explains the counter ring, guard/dodge and movement arts, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
 - A **first-duel tutorial** appears once on a new save and covers the same ground in four short steps.
 
 ## Project structure
@@ -74,7 +82,7 @@ murim/
   index.html      entry point
   styles.css      theme and layout
   server.js       tiny Bun static server (127.0.0.1:8791)
-  js/data.js      schools, 46 techniques (incl. ultimates), 10 rivals, realms, palettes
+  js/data.js      schools, 50 techniques (incl. 5 ultimates and 4 movement arts), 10 rivals, sects, realms, palettes
   js/avatar.js    procedural SVG portraits
   js/engine.js    duel rules, flow, statuses, XP/realms, save/migrate, AI
   js/ui.js        home, stance picker, duel, results, codex, tutorial, avatar editor
