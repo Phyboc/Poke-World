@@ -477,7 +477,8 @@ window.M = window.M || {};
   }
 
   function counterHint(cat) {
-    const b = M.CATS[M.BEATS[cat]];
+    const school = Object.keys(M.BEATS).find(k => M.BEATS[k] === cat) || cat;
+    const b = M.CATS[school];
     return `<b style="color:${b.color}">${b.icon} ${b.name}</b>`;
   }
 
