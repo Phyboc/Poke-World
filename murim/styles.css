@@ -161,6 +161,14 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
   background:linear-gradient(120deg,rgba(90,70,26,.35),rgba(20,24,34,.6));
   box-shadow:0 0 0 1px rgba(217,178,92,.15)}
 .bt-title{font-size:17px;font-weight:800;color:var(--gold);margin:3px 0 2px}
+.xp-row{display:flex;align-items:center;gap:10px;margin:8px 0 6px;max-width:420px}
+.bar.xp{flex:1;height:9px}
+.bar.xp>i{background:linear-gradient(90deg,#7a5f1e,#d9b25c)}
+.xp-text{white-space:nowrap}
+.token-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  border:1px solid #4f6f8a;border-radius:13px;padding:14px;margin:0 0 14px;
+  background:linear-gradient(120deg,rgba(30,60,80,.4),rgba(20,24,34,.6))}
+.token-card .bt-title{color:#9fd6ff}
 .techniques{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));margin-top:12px}
 .tech{
   border:1px solid var(--line);border-radius:10px;padding:10px;background:#1b2233;

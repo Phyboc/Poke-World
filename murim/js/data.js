@@ -165,19 +165,44 @@ M.ULT_BY_CAT = {
   blade: "ultblade"
 };
 
-/* Cultivation realms — each breakthrough duel raises these stats. */
-M.REALMS = [
-  { name: "Body Tempering",    hp: 100, qi: 100 },
-  { name: "Meridian Opening",  hp: 108, qi: 105 },
-  { name: "Qi Gathering",      hp: 116, qi: 110 },
-  { name: "Qi Condensation",   hp: 124, qi: 115 },
-  { name: "Foundation Building", hp: 132, qi: 120 },
-  { name: "Core Formation",    hp: 140, qi: 125 },
-  { name: "Nascent Soul",      hp: 148, qi: 130 },
-  { name: "Spirit Transformation", hp: 156, qi: 135 },
-  { name: "Void Refinement",   hp: 164, qi: 140 },
-  { name: "Immortal Ascension", hp: 172, qi: 145 }
+/* Cultivation: 5 major realms × 3 minor stages (Early / Middle / Late). */
+M.MINORS = ["Early", "Middle", "Late"];
+M.MAJORS = [
+  { name: "Body Tempering",      flavor: "Temper the flesh until bone rings like steel." },
+  { name: "Meridian Opening",    flavor: "Open the twelve meridians and let qi flow." },
+  { name: "Qi Gathering",        flavor: "Draw heaven and earth qi into the dantian." },
+  { name: "Foundation Building", flavor: "Lay a foundation no tribulation can crack." },
+  { name: "Core Formation",      flavor: "Forge the golden core and step beyond mortality." }
 ];
+M.MAX_LEVEL = M.MAJORS.length * M.MINORS.length - 1; /* 14 */
+M.isMajorGate = function (level) { return level % M.MINORS.length === M.MINORS.length - 1; };
+M.realmAt = function (level) {
+  const lv = Math.max(0, Math.min(M.MAX_LEVEL, level | 0));
+  const major = Math.floor(lv / M.MINORS.length);
+  const minor = lv % M.MINORS.length;
+  return {
+    level: lv,
+    major: major,
+    minor: minor,
+    majorName: M.MAJORS[major].name,
+    minorName: M.MINORS[minor],
+    name: `${M.MAJORS[major].name} · ${M.MINORS[minor]}`,
+    hp: 100 + 5 * lv,
+    qi: 100 + 3 * lv,
+    atGate: M.isMajorGate(lv) && lv < M.MAX_LEVEL
+  };
+};
+M.xpNeeded = function (level) {
+  const lv = Math.max(0, Math.min(M.MAX_LEVEL, level | 0));
+  return 50 + 15 * lv;
+};
+
+/* Rare consumable that bypasses a major breakthrough. */
+M.TOKEN = {
+  name: "Heavenly Fate Token",
+  desc: "A slip of fate stolen from the heavens. Consume it at a major realm gate to break through instantly.",
+  dropChance: 0.05
+};
 
 M.AVATAR_COLORS = {
   skin: ["#f0c9a5", "#e2b98f", "#d2a17c", "#c99570", "#b98a66", "#a8794f"],

@@ -19,7 +19,11 @@ window.M = window.M || {};
       version: 2,
       wins: 0, losses: 0,
       unlocked: 1,
-      realm: 0,
+      realmLevel: 0,
+      xp: 0,
+      majorFails: 0,
+      tokens: 0,
+      tutorialSeen: false,
       breakthroughs: 0,
       learned: M.STARTING.slice(),
       mastery: {},
@@ -27,8 +31,8 @@ window.M = window.M || {};
     };
   }
 
-  function clampRealm(n) {
-    return Math.max(0, Math.min(M.REALMS.length - 1, n));
+  function clampLevel(n) {
+    return Math.max(0, Math.min(M.MAX_LEVEL, n | 0));
   }
 
   function migrate(raw) {
@@ -39,8 +43,13 @@ window.M = window.M || {};
     if (Number.isFinite(raw.wins)) out.wins = raw.wins;
     if (Number.isFinite(raw.losses)) out.losses = raw.losses;
     if (Number.isFinite(raw.unlocked)) out.unlocked = Math.max(1, Math.min(M.RIVALS.length, raw.unlocked));
-    if (Number.isFinite(raw.realm)) out.realm = clampRealm(raw.realm);
-    else out.realm = clampRealm((Number.isFinite(raw.unlocked) ? raw.unlocked : 1) - 1);
+    if (Number.isFinite(raw.realmLevel)) out.realmLevel = clampLevel(raw.realmLevel);
+    else if (Number.isFinite(raw.realm)) out.realmLevel = clampLevel(Math.round(raw.realm * 1.5));
+    else out.realmLevel = clampLevel(((Number.isFinite(raw.unlocked) ? raw.unlocked : 1) - 1) * 1.5);
+    if (Number.isFinite(raw.xp)) out.xp = Math.max(0, raw.xp);
+    if (Number.isFinite(raw.majorFails)) out.majorFails = Math.max(0, raw.majorFails);
+    if (Number.isFinite(raw.tokens)) out.tokens = Math.max(0, Math.floor(raw.tokens));
+    if (raw.tutorialSeen === true) out.tutorialSeen = true;
     if (Number.isFinite(raw.breakthroughs)) out.breakthroughs = raw.breakthroughs;
     if (Array.isArray(raw.learned)) {
       out.learned = raw.learned.filter(id => M.TECH[id]);
@@ -122,7 +131,7 @@ window.M = window.M || {};
       name, hp, maxHp: hp, qi, maxQi: qi,
       techs: techs.slice(), avatar,
       guard: 0, focus: 0, bleed: 0, burn: 0, weaken: 0,
-      flow: 0, lastSchool: null
+      flow: 0, lastSchool: null, insight: 0
     };
   }
 
@@ -146,9 +155,11 @@ window.M = window.M || {};
     return bits.join(" · ");
   }
 
-  /* ---------- realms ---------- */
+  /* ---------- realms, xp, breakthroughs ---------- */
+  engine.notify = function () {};
+
   engine.realm = function () {
-    return M.REALMS[clampRealm(engine.save.realm)];
+    return M.realmAt(engine.save.realmLevel);
   };
 
   engine.playerStats = function () {
@@ -157,13 +168,55 @@ window.M = window.M || {};
   };
 
   engine.nextRealm = function () {
-    return engine.save.realm < M.REALMS.length - 1 ? M.REALMS[engine.save.realm + 1] : null;
+    return engine.save.realmLevel < M.MAX_LEVEL ? M.realmAt(engine.save.realmLevel + 1) : null;
   };
 
-  /* A breakthrough opens after each stage clear, up to one realm behind the gate. */
+  engine.xpNeededNow = function () {
+    return M.xpNeeded(engine.save.realmLevel);
+  };
+
+  /* A major breakthrough opens only once every minor stage is finished. */
   engine.canBreakthrough = function () {
-    const cap = Math.min(engine.save.unlocked - 1, M.REALMS.length - 1);
-    return engine.save.realm < cap;
+    const s = engine.save;
+    if (s.realmLevel >= M.MAX_LEVEL) return false;
+    if (!M.isMajorGate(s.realmLevel)) return false;
+    return s.xp >= engine.xpNeededNow();
+  };
+
+  engine.addXp = function (amount) {
+    const s = engine.save;
+    if (s.realmLevel >= M.MAX_LEVEL || amount <= 0) return;
+    s.xp += amount;
+    let advanced = false;
+    while (s.realmLevel < M.MAX_LEVEL && !M.isMajorGate(s.realmLevel)) {
+      const need = M.xpNeeded(s.realmLevel);
+      if (s.xp < need) break;
+      s.xp -= need;
+      s.realmLevel++;
+      advanced = true;
+    }
+    s.xp = Math.min(s.xp, M.xpNeeded(s.realmLevel));
+    if (advanced) engine.notify(`Minor breakthrough — ${M.realmAt(s.realmLevel).name}.`);
+    engine.persist();
+  };
+
+  engine.useToken = function () {
+    const s = engine.save;
+    if (s.tokens < 1) return { ok: false, msg: "You hold no Heavenly Fate Token." };
+    if (!engine.canBreakthrough()) return { ok: false, msg: "A token can only bypass a major realm gate." };
+    s.tokens--;
+    s.realmLevel = clampLevel(s.realmLevel + 1);
+    s.xp = 0;
+    s.majorFails = 0;
+    engine.persist();
+    engine.notify(`Heavenly Fate Token spent — ${engine.realm().name}.`);
+    engine.onChange();
+    return { ok: true };
+  };
+
+  engine.markTutorialSeen = function () {
+    engine.save.tutorialSeen = true;
+    engine.persist();
   };
 
   /* ---------- duel ---------- */
@@ -189,6 +242,7 @@ window.M = window.M || {};
     };
     engine.duel.player.stance = engine.duel.stance;
     engine.duel.rival.stance = r.stance || "balanced";
+    engine.duel.player.insight = 0;
     log(`The duel begins — <b>${r.name}</b> of ${r.title}.`, "gold");
     engine.onChange();
     if (engine.duel.attacker === "rival") rivalAttack();
@@ -205,13 +259,18 @@ window.M = window.M || {};
 
   engine.beginBreakthrough = function () {
     if (!engine.canBreakthrough()) return;
-    const target = M.REALMS[engine.save.realm + 1];
+    const nextLevel = engine.save.realmLevel + 1;
+    const target = M.realmAt(nextLevel);
+    const fails = Math.min(6, engine.save.majorFails || 0);
+    const demonHp = Math.round(target.hp * (1 - 0.08 * fails));
+    const demonQi = Math.round(target.qi * (1 - 0.03 * fails));
     const ps = engine.playerStats();
     engine.duel = {
       rivalIndex: -1,
       breakthrough: true,
+      insight: fails,
       player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
-      rival: makeFighter("Inner Demon", target.hp, target.qi, tribulationTechs(engine.save.realm + 1), {
+      rival: makeFighter("Inner Demon", demonHp, demonQi, tribulationTechs(nextLevel), {
         skin: "#9fb4c7", hair: "#dfe8f0", robe: "#1b2b44",
         style: "hood", accessory: "none", beard: "none", scar: true
       }),
@@ -229,7 +288,9 @@ window.M = window.M || {};
     };
     engine.duel.player.stance = "balanced";
     engine.duel.rival.stance = "balanced";
+    engine.duel.player.insight = fails;
     log(`The tribulation gathers. To reach <b>${target.name}</b>, you must break your inner demon.`, "gold");
+    if (fails > 0) log(`Past attempts grant <b>+${fails * 10}% insight</b>. The demon is ${fails * 8}% weaker.`, "good");
     engine.onChange();
   };
 
@@ -403,6 +464,9 @@ window.M = window.M || {};
       const sa = M.STANCES[attacker.stance] || M.STANCES.balanced;
       const sd = M.STANCES[defender.stance] || M.STANCES.balanced;
       dmg *= sa.deal * sd.take;
+      if (d.breakthrough && attacker === d.player && d.player.insight > 0) {
+        dmg *= 1 + 0.1 * Math.min(5, d.player.insight);
+      }
       dmg *= mitigate;
       dmg = Math.max(1, Math.round(dmg));
     }
@@ -524,11 +588,14 @@ window.M = window.M || {};
 
     if (d.breakthrough) {
       if (result === "win") {
-        engine.save.realm = clampRealm(engine.save.realm + 1);
+        engine.save.realmLevel = clampLevel(engine.save.realmLevel + 1);
+        engine.save.xp = 0;
+        engine.save.majorFails = 0;
         engine.save.breakthroughs++;
-        d.newRealm = M.REALMS[engine.save.realm].name;
+        d.newRealm = M.realmAt(engine.save.realmLevel).name;
       } else {
         engine.save.losses++;
+        engine.save.majorFails = (engine.save.majorFails || 0) + 1;
       }
       engine.persist();
       engine.onChange();
@@ -541,8 +608,14 @@ window.M = window.M || {};
         engine.save.unlocked = Math.max(engine.save.unlocked, d.rivalIndex + 2);
       }
       d.choices = draftChoices(2);
+      engine.addXp(25 + d.rivalIndex * 5);
+      if (Math.random() < M.TOKEN.dropChance) {
+        engine.save.tokens = (engine.save.tokens || 0) + 1;
+        engine.notify(`${M.TOKEN.name} obtained — it can bypass a major breakthrough.`);
+      }
     } else {
       engine.save.losses++;
+      engine.addXp(8);
     }
     engine.persist();
     engine.onChange();

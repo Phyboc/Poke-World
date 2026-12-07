@@ -31,7 +31,7 @@ window.M = window.M || {};
   function renderStats() {
     const s = M.engine.save;
     $("#stats").innerHTML = `
-      <div class="chip">Realm<b>${M.REALMS[s.realm].name}</b></div>
+      <div class="chip">Realm<b>${M.realmAt(s.realmLevel).name}</b></div>
       <div class="chip">Wins<b>${s.wins}</b></div>
       <div class="chip">Losses<b>${s.losses}</b></div>
       <div class="chip">Techniques<b>${s.learned.length}</b></div>
@@ -53,13 +53,21 @@ window.M = window.M || {};
     const s = M.engine.save;
     const panel = el("div", "panel home-panel");
 
+    const realm = M.realmAt(s.realmLevel);
+    const need = M.xpNeeded(s.realmLevel);
+    const maxed = s.realmLevel >= M.MAX_LEVEL;
+    const xpPct = maxed ? 100 : Math.min(100, s.xp / need * 100);
     const hero = el("div", "hero");
     hero.innerHTML = `
       <div class="hero-portrait">${M.avatarSVG(M.engine.avatar(), { size: 116 })}</div>
       <div class="hero-info">
         <div class="sub">Your path</div>
-        <div class="hero-name">${M.REALMS[s.realm].name}</div>
-        <div class="muted small">Realm ${s.realm + 1} of ${M.REALMS.length} · Defeat each rival to unlock the next gate and learn a new art. Breakthrough to deepen your Qi.</div>
+        <div class="hero-name">${realm.name}</div>
+        <div class="xp-row">
+          <div class="bar xp"><i style="width:${xpPct}%"></i></div>
+          <div class="xp-text small muted">${maxed ? "Peak of the mortal path" : realm.atGate ? `${s.xp} / ${need} XP · major gate` : `${s.xp} / ${need} XP`}</div>
+        </div>
+        <div class="muted small">${maxed ? "No further realm remains." : realm.atGate ? "Every minor stage is complete. The major breakthrough is ready." : `Next: ${M.realmAt(s.realmLevel + 1).name} · win duels to gather experience.`}</div>
       </div>
       <div class="hero-side">
         <button class="btn" id="customizeBtn">Customize Avatar</button>
@@ -68,19 +76,38 @@ window.M = window.M || {};
     panel.appendChild(hero);
     panel.appendChild(el("div", "divider"));
 
-    const nextRealm = M.engine.nextRealm();
-    if(M.engine.canBreakthrough() && nextRealm){
+    if(M.engine.canBreakthrough()){
+      const next = M.realmAt(s.realmLevel + 1);
+      const fails = s.majorFails || 0;
       const bt = el("div", "breakthrough");
       bt.innerHTML = `
         <div>
-          <div class="sub">Breakthrough available</div>
-          <div class="bt-title">${nextRealm.name}</div>
-          <div class="small muted">Face your inner demon to open the next realm · +${nextRealm.hp - M.REALMS[s.realm].hp} HP · +${nextRealm.qi - M.REALMS[s.realm].qi} Qi</div>
+          <div class="sub">Major breakthrough ready</div>
+          <div class="bt-title">${next.majorName} · ${next.minorName}</div>
+          <div class="small muted">All minor stages complete. Face your inner demon to enter ${next.majorName}.${fails ? ` Past attempts: ${fails} — demon ${Math.min(48, fails * 8)}% weaker, +${Math.min(50, fails * 10)}% insight.` : ""}</div>
         </div>
         <button class="btn gold" id="btBtn">Face the Tribulation</button>
       `;
       bt.querySelector("#btBtn").addEventListener("click", () => M.engine.beginBreakthrough());
       panel.appendChild(bt);
+    }
+
+    if((s.tokens || 0) > 0){
+      const usable = M.engine.canBreakthrough();
+      const tk = el("div", "token-card");
+      tk.innerHTML = `
+        <div>
+          <div class="sub">Rare treasure</div>
+          <div class="bt-title">${M.TOKEN.name} ×${s.tokens}</div>
+          <div class="small muted">${M.TOKEN.desc}</div>
+        </div>
+        <button class="btn gold" id="tokenBtn" ${usable ? "" : "disabled"}>Consume Token</button>
+      `;
+      tk.querySelector("#tokenBtn").addEventListener("click", () => {
+        const res = M.engine.useToken();
+        if(!res.ok) toast(res.msg);
+      });
+      panel.appendChild(tk);
     }
 
     const list = el("div", "rivals");
