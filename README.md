@@ -1,0 +1,90 @@
+# Duel of the Martial Forest
+
+A single-player murim (Korean martial-arts fantasy) duel game. You face ten rivals in a rising trial, reading their techniques and answering with the right counter school inside a six-second window. Everything is original content — no external assets, no network calls, no build step.
+
+## Run it
+
+```bash
+cd murim
+bun server.js
+# http://127.0.0.1:8791
+```
+
+The server binds to `127.0.0.1` only. You can also open `murim/index.html` directly from disk — the game is plain HTML/CSS/JS with classic scripts, so no bundler or module server is required.
+
+## How a duel works
+
+1. **One side declares an art.** The defender sees its school and has **6 seconds** to answer.
+2. **Counter with the school that beats it** — Sword → Fist → Palm → Finger → Blade → Sword. A correct read takes only **35% damage** and grants **+30 Flow**. Any other answer takes full damage.
+3. **Qi fuels everything.** Damage scales with remaining Qi (55–100%), and an art you cannot pay for fizzles. **Steady Breath** trades your turn for 22 Qi.
+4. **Support arts** (breathing, healing, guard, focus) can be used on your turn or as an answer to an incoming strike, where they reduce damage instead of countering.
+5. **Flow** charges from repeated schools (+28), school switches (+14) and counters (+30). At **100 Flow**, school ultimates appear above your techniques.
+6. **Stances** are chosen before each duel: Aggressive (+15% dealt, +10% taken), Balanced, Guarded (−15% taken, −10% dealt).
+7. Techniques gain **mastery ranks** with use (+6% power per rank, up to +3), saved permanently.
+
+### School ultimates
+
+| School | Ultimate | Power | Qi | Effect |
+| --- | --- | --- | --- | --- |
+| Sword | Ten Thousand Graves | 52 | 23 | bleed |
+| Fist | Heaven-Shattering Fist | 50 | 22 | weaken |
+| Palm | Buddha Descends | 48 | 22 | drain |
+| Finger | Thousand Needle Rain | 46 | 20 | bleed |
+| Blade | Executioner's Verdict | 54 | 24 | pierces guard |
+
+Ultimates cannot be drafted or mastered, and a counter only cuts them to 60%.
+
+## Progression
+
+### Experience and minor realms
+- Duel wins grant XP (stage wins scale with the rival; losses grant a little).
+- A full XP bar advances a **minor stage**: Early → Middle → Late.
+- Five major realms × three minor stages = 15 realm levels:
+  Body Tempering, Meridian Opening, Qi Gathering, Foundation Building, Core Formation.
+- Each level raises max HP (+5) and max Qi (+3).
+
+### Major breakthroughs
+- At **Late** of a major realm the XP bar stops at a **major gate**.
+- Face your **Inner Demon** in a tribulation duel to enter the next major realm.
+- Every failed attempt grants **insight**: the demon returns 8% weaker and you deal 10% more damage per attempt, so repeated tries genuinely improve your odds.
+- A rare **Heavenly Fate Token** (5% drop from a stage win) bypasses a major gate instantly. It is consumed from the home screen.
+
+## Rivals
+
+Ten stages, each with a distinct school and portrait: Bandit Scout, Rogue Blade, Iron Monk, Silent Fingers, Twin Palm Adept, Crimson Swordsman, Shadow Blade, Venom Sage, Sword Saint, and the Demon Cult Elder. Defeating a stage unlocks the next and offers a draft of two new arts.
+
+## Saves
+
+- Progress lives in `localStorage` under `murim_duel_v2`.
+- **Export Save** downloads a timestamped JSON file; **Import Save** validates and migrates it (rejects invalid files and newer versions).
+- Transfers include realm level, XP, major attempts, tokens, learned arts, mastery and avatar.
+
+## In-game help
+
+- **Codex** (header button) explains the counter ring, Flow, ultimates, Qi, stances, realms and tokens.
+- A **first-duel tutorial** appears once on a new save and covers the same ground in four short steps.
+
+## Project structure
+
+```
+murim/
+  index.html      entry point
+  styles.css      theme and layout
+  server.js       tiny Bun static server (127.0.0.1:8791)
+  js/data.js      schools, 46 techniques (incl. ultimates), 10 rivals, realms, palettes
+  js/avatar.js    procedural SVG portraits
+  js/engine.js    duel rules, flow, statuses, XP/realms, save/migrate, AI
+  js/ui.js        home, stance picker, duel, results, codex, tutorial, avatar editor
+  js/main.js      boot, tutorial trigger
+```
+
+## Development notes
+
+- No build, dependencies or network requests. Edit the files and reload.
+- To add a technique, append it to `M.TECH` in `js/data.js` with `power`, `cost`, `tier` and optional `effect` or support fields (`kind`, `recover`, `heal`, `guard`, `focus`, `cleanse`).
+- To add a rival, append to `M.RIVALS` with stats, techs, stance and an avatar preset.
+- Balance was tuned with a headless simulation of the real engine across 80 full playthroughs; later rivals ramp from ~90% first-try wins down to the final boss at roughly one win in three.
+
+## Content note
+
+All creature-free, original martial arts, schools, realms and characters are written for this project. No Pokémon, manhwa or other licensed assets are included.
