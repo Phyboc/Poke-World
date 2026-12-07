@@ -135,11 +135,18 @@ window.M = window.M || {};
   }
 
   /* ---------- duel ---------- */
+  /* The challenger deepens their cultivation as the trial advances. */
+  engine.playerStats = function () {
+    const u = Math.max(1, engine.save.unlocked);
+    return { hp: 100 + 8 * (u - 1), qi: 100 + 5 * (u - 1) };
+  };
+
   engine.begin = function (index, stance) {
     const r = M.RIVALS[index];
+    const ps = engine.playerStats();
     engine.duel = {
       rivalIndex: index,
-      player: makeFighter("You", 100, 100, engine.save.learned, engine.avatar()),
+      player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
       rival: makeFighter(r.name, r.hp, r.qi, r.techs, r.avatar),
       stance: stance || "balanced",
       attacker: "player",
@@ -376,18 +383,41 @@ window.M = window.M || {};
     engine.save.mastery[id] = (engine.save.mastery[id] || 0) + 1;
   }
 
+  function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
   function draftChoices(n) {
     const maxTier = Math.min(3, Math.floor((engine.save.unlocked - 1) / 3) + 1);
-    const pool = Object.keys(M.TECH).filter(id =>
+    const pool = shuffle(Object.keys(M.TECH).filter(id =>
       !engine.save.learned.includes(id) &&
       !M.STARTING.includes(id) &&
       (M.TECH[id].tier || 1) <= maxTier
-    );
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+    ));
+    const picks = [];
+
+    /* always offer at least one art from a weapon school the player cannot yet answer */
+    const have = new Set();
+    for (const id of engine.save.learned) {
+      const t = M.TECH[id];
+      if (t && (t.kind || "attack") === "attack") have.add(t.cat);
     }
-    return pool.slice(0, n);
+    const missing = Object.keys(M.CATS).filter(c => c !== "inner" && !have.has(c));
+    if (missing.length) {
+      const cat = missing[Math.floor(Math.random() * missing.length)];
+      const cand = pool.find(id => M.TECH[id].cat === cat && (M.TECH[id].kind || "attack") === "attack");
+      if (cand) picks.push(cand);
+    }
+
+    for (const id of pool) {
+      if (picks.length >= n) break;
+      if (!picks.includes(id)) picks.push(id);
+    }
+    return picks.slice(0, n);
   }
 
   function finish(result) {
@@ -414,6 +444,28 @@ window.M = window.M || {};
     d.chosen = id;
     engine.persist();
     engine.onChange();
+  };
+
+  /* ---------- save transfer ---------- */
+  engine.exportSave = function () {
+    const payload = Object.assign({}, engine.save, { exportedAt: new Date().toISOString() });
+    return JSON.stringify(payload, null, 2);
+  };
+
+  engine.importSave = function (text) {
+    let raw;
+    try { raw = JSON.parse(text); } catch (e) { return { ok: false, error: "That file is not valid JSON." }; }
+    if (!raw || typeof raw !== "object") return { ok: false, error: "That file is not a save." };
+    if (Number.isFinite(raw.version) && raw.version > 2) {
+      return { ok: false, error: `Save version ${raw.version} is newer than this build supports.` };
+    }
+    if (!Array.isArray(raw.learned) && !Number.isFinite(raw.wins)) {
+      return { ok: false, error: "That does not look like a Murim save file." };
+    }
+    engine.save = migrate(raw);
+    engine.persist();
+    engine.onChange();
+    return { ok: true };
   };
 
   engine.leaveDuel = function () {

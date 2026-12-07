@@ -95,7 +95,35 @@ window.M = window.M || {};
     panel.appendChild(list);
 
     const foot = el("div", "home-foot");
-    foot.innerHTML = `<button class="btn ghost" id="resetBtn">Reset Progress</button>`;
+    foot.innerHTML = `
+      <button class="btn" id="exportBtn">Export Save</button>
+      <button class="btn" id="importBtn">Import Save</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button class="btn ghost" id="resetBtn">Reset Progress</button>
+    `;
+    const fileInput = foot.querySelector("#importFile");
+    foot.querySelector("#exportBtn").addEventListener("click", () => {
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+      const blob = new Blob([M.engine.exportSave()], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `murim-save-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast("Save exported — keep the file somewhere safe.");
+    });
+    foot.querySelector("#importBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files && fileInput.files[0];
+      fileInput.value = "";
+      if (!file) return;
+      file.text().then(text => {
+        const res = M.engine.importSave(text);
+        toast(res.ok ? "Save imported." : "Import failed: " + res.error);
+      });
+    });
     foot.querySelector("#resetBtn").addEventListener("click", () => {
       if (confirm("Erase all progress and begin again?")) M.engine.reset();
     });

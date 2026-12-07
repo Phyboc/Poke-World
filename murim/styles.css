@@ -88,7 +88,7 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .badge.acting{color:var(--gold)}
 .go{margin-top:8px}
 .go .btn{padding:8px 12px;font-size:13px;width:100%}
-.home-foot{display:flex;justify-content:flex-end;margin-top:16px}
+.home-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
 
 /* duel */
 .duel-top{align-items:stretch}

@@ -83,62 +83,62 @@ M.TECH = {
 
 M.RIVALS = [
   {
-    name: "Bandit Scout", title: "Mountain Pass", hp: 90, qi: 70, stance: "aggressive",
+    name: "Bandit Scout", title: "Mountain Pass", hp: 88, qi: 68, stance: "aggressive",
     techs: ["slash", "ironfist", "goldenbell"],
     intro: "A scarred lookout who fights for coin, not honour.",
     avatar: { skin: "#c99570", hair: "#231c18", robe: "#4a3b2f", style: "wild", accessory: "none", beard: "stubble", scar: true }
   },
   {
-    name: "Rogue Blade", title: "Drifting Swordsman", hp: 100, qi: 80,
-    techs: ["cut", "needle", "slash", "turtleneck"],
+    name: "Rogue Blade", title: "Drifting Swordsman", hp: 88, qi: 70,
+    techs: ["cut", "needle", "turtleneck"],
     intro: "A wanderer with a chipped blade and no sect to call home.",
     avatar: { skin: "#d8ab84", hair: "#181818", robe: "#38424f", style: "long", accessory: "none", beard: "none", scar: false }
   },
   {
-    name: "Iron Monk", title: "Shaolin Wanderer", hp: 114, qi: 90, stance: "guarded",
+    name: "Iron Monk", title: "Shaolin Wanderer", hp: 130, qi: 100, stance: "guarded",
     techs: ["ironfist", "palmstrike", "crush", "goldenbell", "closewounds"],
     intro: "He tempers his body like steel and strikes like a falling wall.",
     avatar: { skin: "#c9a07a", hair: "#000000", robe: "#6b4a2b", style: "bald", accessory: "none", beard: "none", scar: false }
   },
   {
-    name: "Silent Fingers", title: "Poison Hall", hp: 124, qi: 98,
+    name: "Silent Fingers", title: "Poison Hall", hp: 126, qi: 98,
     techs: ["point", "needle", "meridian", "goldenneedle"],
     intro: "One touch is a promise. He never needs a second.",
     avatar: { skin: "#e0c1a0", hair: "#2a1f33", robe: "#4b2a5a", style: "braid", accessory: "none", beard: "none", scar: false }
   },
   {
-    name: "Twin Palm Adept", title: "Cloud Sect", hp: 138, qi: 108,
+    name: "Twin Palm Adept", title: "Cloud Sect", hp: 186, qi: 136,
     techs: ["shockwave", "cloudpalm", "palmstrike", "cloudsplit", "turtleneck", "onepoint"],
     intro: "Both palms move as one, like clouds folding over a mountain.",
     avatar: { skin: "#d9b48c", hair: "#3a2c22", robe: "#2f5d5a", style: "topknot", accessory: "headband", beard: "none", scar: false }
   },
   {
-    name: "Crimson Swordsman", title: "Blood Plum Blossom", hp: 154, qi: 118,
+    name: "Crimson Swordsman", title: "Blood Plum Blossom", hp: 198, qi: 146,
     techs: ["pierce", "whirlwind", "heavenedge", "flyingswallow", "plumrain"],
     intro: "His blade leaves plum-red petals in the air and nothing else.",
     avatar: { skin: "#d2a17c", hair: "#4a1212", robe: "#7a2222", style: "long", accessory: "headband", beard: "none", scar: true }
   },
   {
-    name: "Shadow Blade", title: "Night Market", hp: 170, qi: 128,
+    name: "Shadow Blade", title: "Night Market", hp: 180, qi: 140,
     techs: ["rend", "sever", "shadowblade", "cut", "whirlingsaber", "killingintent"],
     intro: "You will hear the cut before you see the hand that made it.",
     avatar: { skin: "#b98a66", hair: "#101010", robe: "#23252e", style: "hood", accessory: "none", beard: "none", scar: false }
   },
   {
-    name: "Venom Sage", title: "Five Venoms Hall", hp: 180, qi: 136,
+    name: "Venom Sage", title: "Five Venoms Hall", hp: 172, qi: 136,
     techs: ["goldenneedle", "needle", "deathtouch", "meridian", "sealingtouch", "meridianflush"],
     intro: "Every breath he takes is a poison he has already survived.",
     avatar: { skin: "#cba37f", hair: "#1c2a1c", robe: "#2f4a2f", style: "long", accessory: "none", beard: "long", scar: true }
   },
   {
-    name: "Sword Saint", title: "Frozen Peak", hp: 190, qi: 146, stance: "aggressive",
+    name: "Sword Saint", title: "Frozen Peak", hp: 194, qi: 146, stance: "aggressive",
     techs: ["swordheart", "plumrain", "heavenedge", "flyingswallow", "onepoint", "rootedstance"],
     intro: "He has not drawn his sword in twenty years. It has not dulled.",
     avatar: { skin: "#e3c8ae", hair: "#d8d8d8", robe: "#2b3d5c", style: "long", accessory: "none", beard: "long", scar: false }
   },
   {
-    name: "Demon Cult Elder", title: "Final Trial", hp: 208, qi: 164, stance: "guarded",
-    techs: ["dragonfist", "buddhapalm", "deathtouch", "shadowblade", "heavenedge", "ninebreath", "goldenbell", "avalanche"],
+    name: "Demon Cult Elder", title: "Final Trial", hp: 182, qi: 142, stance: "balanced",
+    techs: ["dragonfist", "buddhapalm", "deathtouch", "shadowblade", "heavenedge", "goldenbell", "ninebreath"],
     intro: "The last gate of the trial. He has broken better fighters than you.",
     avatar: { skin: "#cbb096", hair: "#e8e3d6", robe: "#3a1220", style: "long", accessory: "none", beard: "long", scar: true }
   }
