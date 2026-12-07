@@ -89,7 +89,7 @@ window.M = window.M || {};
         </div>
       `;
       const btn = card.querySelector("button");
-      if (unlocked) btn.addEventListener("click", () => M.engine.begin(i));
+      if (unlocked) btn.addEventListener("click", () => openStance(i));
       list.appendChild(card);
     });
     panel.appendChild(list);
@@ -103,6 +103,41 @@ window.M = window.M || {};
     app.appendChild(panel);
 
     hero.querySelector("#customizeBtn").addEventListener("click", openCustomize);
+  }
+
+  function openStance(index) {
+    const r = M.RIVALS[index];
+    const root = $("#overlayRoot");
+    root.innerHTML = "";
+    const overlay = el("div", "overlay");
+    const card = el("div", "panel stance-card");
+    card.innerHTML = `
+      <div class="sub">Challenge</div>
+      <div class="stance-head">
+        <div class="stance-avatar">${M.avatarSVG(r.avatar, { size: 88 })}</div>
+        <div>
+          <div class="stance-vs">${r.name}</div>
+          <div class="small muted">${r.title} · HP ${r.hp} · Qi ${r.qi}</div>
+          <div class="small muted">${r.intro}</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="sub">Choose your stance</div>
+      <div class="stances" id="stanceOpts"></div>
+    `;
+    overlay.appendChild(card);
+    root.appendChild(overlay);
+    const opts = card.querySelector("#stanceOpts");
+    Object.keys(M.STANCES).forEach(id => {
+      const s = M.STANCES[id];
+      const b = el("button", "stance-opt");
+      b.innerHTML = `<span class="stance-icon">${s.icon}</span><span class="stance-name">${s.name}</span><span class="stance-desc">${s.desc}</span>`;
+      b.addEventListener("click", () => {
+        root.innerHTML = "";
+        M.engine.begin(index, id);
+      });
+      opts.appendChild(b);
+    });
   }
 
   function openCustomize() {
@@ -160,11 +195,11 @@ window.M = window.M || {};
     const wrap = el("div");
 
     const top = el("div", "row duel-top");
-    top.appendChild(fighterCard(d.player, "player", d.attacker === "player"));
+    top.appendChild(fighterCard(d.player, "player", d.attacker === "player", d.lastHit));
     const mid = el("div", "vs");
     mid.textContent = "VS";
     top.appendChild(mid);
-    top.appendChild(fighterCard(d.rival, "rival", d.attacker === "rival"));
+    top.appendChild(fighterCard(d.rival, "rival", d.attacker === "rival", d.lastHit));
     wrap.appendChild(top);
 
     const center = el("div", "panel");
@@ -201,6 +236,7 @@ window.M = window.M || {};
     app.appendChild(wrap);
 
     if (d.phase === "over") showResult(d);
+    d.lastHit = null;
   }
 
   function counterHint(cat) {
@@ -223,17 +259,24 @@ window.M = window.M || {};
     return items.join("");
   }
 
-  function fighterCard(f, side, active) {
-    const card = el("div", "fighter grow" + (active ? " active" : ""));
+  function fighterCard(f, side, active, lastHit) {
+    const hit = lastHit && lastHit.side === side;
+    const hurt = f.hp / f.maxHp < 0.35;
+    const card = el("div", "fighter grow" + (active ? " active" : "") + (hit ? " got-hit" : ""));
     const hpPct = Math.max(0, f.hp / f.maxHp * 100);
     const qiPct = Math.max(0, f.qi / f.maxQi * 100);
+    const stance = M.STANCES[f.stance] || M.STANCES.balanced;
+    const pop = hit
+      ? `<div class="dmg-pop ${lastHit.kind}">-${lastHit.amount}${lastHit.kind === "counter" ? " <em>counter</em>" : ""}</div>`
+      : "";
     card.innerHTML = `
+      ${pop}
       <div class="fhead">
-        <div class="portrait small-portrait">${M.avatarSVG(f.avatar, { size: 62 })}</div>
+        <div class="portrait small-portrait">${M.avatarSVG(f.avatar, { size: 62, mood: hurt ? "hurt" : "normal" })}</div>
         <div class="fmeta">
           <div class="fname">${f.name}</div>
           <div class="fsub">${side === "player" ? "Challenger" : "Rival"}</div>
-          <div class="statuses">${statusRow(f)}</div>
+          <div class="statuses"><span class="status stance-chip">${stance.icon} ${stance.name}</span>${statusRow(f)}</div>
         </div>
         ${active ? `<div class="badge acting">ACTING</div>` : ""}
       </div>

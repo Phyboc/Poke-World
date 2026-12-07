@@ -71,8 +71,12 @@
         <ellipse cx="93" cy="66" rx="6" ry="9" fill="${esc(a.skin)}"/>
         ${hairPath(a.style, esc(a.hair))}
         ${accessory(a.accessory, esc(a.robe))}
-        <path d="M46 58c3-3 9-3 12 0" stroke="${esc(a.hair)}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        <path d="M62 58c3-3 9-3 12 0" stroke="${esc(a.hair)}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        ${opts.mood === "hurt"
+          ? `<path d="M45 55l13 5" stroke="${esc(a.hair)}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+             <path d="M75 55l-13 5" stroke="${esc(a.hair)}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+             <ellipse cx="46" cy="77" rx="4.5" ry="2.6" fill="#a05a4a" opacity=".45"/>`
+          : `<path d="M46 58c3-3 9-3 12 0" stroke="${esc(a.hair)}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+             <path d="M62 58c3-3 9-3 12 0" stroke="${esc(a.hair)}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`}
         <ellipse cx="52" cy="66" rx="2.6" ry="3.2" fill="#1b1b22"/>
         <ellipse cx="68" cy="66" rx="2.6" ry="3.2" fill="#1b1b22"/>
         <path d="M59 68l-2 8h5" stroke="#a87a58" stroke-width="1.8" fill="none" stroke-linecap="round"/>

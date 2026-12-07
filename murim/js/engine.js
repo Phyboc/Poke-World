@@ -135,12 +135,13 @@ window.M = window.M || {};
   }
 
   /* ---------- duel ---------- */
-  engine.begin = function (index) {
+  engine.begin = function (index, stance) {
     const r = M.RIVALS[index];
     engine.duel = {
       rivalIndex: index,
       player: makeFighter("You", 100, 100, engine.save.learned, engine.avatar()),
       rival: makeFighter(r.name, r.hp, r.qi, r.techs, r.avatar),
+      stance: stance || "balanced",
       attacker: "player",
       phase: "choose",
       pending: null,
@@ -148,8 +149,11 @@ window.M = window.M || {};
       log: [],
       result: null,
       choices: null,
-      chosen: null
+      chosen: null,
+      lastHit: null
     };
+    engine.duel.player.stance = engine.duel.stance;
+    engine.duel.rival.stance = r.stance || "balanced";
     log(`The duel begins — <b>${r.name}</b> of ${r.title}.`, "gold");
     engine.onChange();
     if (engine.duel.attacker === "rival") rivalAttack();
@@ -271,6 +275,7 @@ window.M = window.M || {};
     const attacker = d.attacker === "player" ? d.player : d.rival;
     const defender = d.attacker === "player" ? d.rival : d.player;
     d.phase = "resolve";
+    d.lastHit = null;
 
     let defTech = defId && defId !== "__breath" ? M.TECH[defId] : null;
     let countered = false;
@@ -306,12 +311,20 @@ window.M = window.M || {};
       if (attacker.weaken > 0) dmg *= 0.75;
       if (attacker.focus > 0) { dmg *= 1.5; attacker.focus = 0; }
       if (defender.guard > 0 && !guardBreak) { dmg *= 0.45; defender.guard = 0; }
+      const sa = M.STANCES[attacker.stance] || M.STANCES.balanced;
+      const sd = M.STANCES[defender.stance] || M.STANCES.balanced;
+      dmg *= sa.deal * sd.take;
       dmg *= mitigate;
       dmg = Math.max(1, Math.round(dmg));
     }
 
     defender.hp = Math.max(0, defender.hp - dmg);
     defender.qi = Math.min(defender.maxQi, defender.qi + 6);
+    d.lastHit = {
+      side: defender === d.player ? "player" : "rival",
+      amount: dmg,
+      kind: countered ? "counter" : fizzle ? "fizzle" : "hit"
+    };
 
     /* on-hit effects */
     if (!fizzle) {

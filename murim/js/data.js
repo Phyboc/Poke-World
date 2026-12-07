@@ -83,7 +83,7 @@ M.TECH = {
 
 M.RIVALS = [
   {
-    name: "Bandit Scout", title: "Mountain Pass", hp: 90, qi: 70,
+    name: "Bandit Scout", title: "Mountain Pass", hp: 90, qi: 70, stance: "aggressive",
     techs: ["slash", "ironfist", "goldenbell"],
     intro: "A scarred lookout who fights for coin, not honour.",
     avatar: { skin: "#c99570", hair: "#231c18", robe: "#4a3b2f", style: "wild", accessory: "none", beard: "stubble", scar: true }
@@ -95,7 +95,7 @@ M.RIVALS = [
     avatar: { skin: "#d8ab84", hair: "#181818", robe: "#38424f", style: "long", accessory: "none", beard: "none", scar: false }
   },
   {
-    name: "Iron Monk", title: "Shaolin Wanderer", hp: 114, qi: 90,
+    name: "Iron Monk", title: "Shaolin Wanderer", hp: 114, qi: 90, stance: "guarded",
     techs: ["ironfist", "palmstrike", "crush", "goldenbell", "closewounds"],
     intro: "He tempers his body like steel and strikes like a falling wall.",
     avatar: { skin: "#c9a07a", hair: "#000000", robe: "#6b4a2b", style: "bald", accessory: "none", beard: "none", scar: false }
@@ -131,18 +131,24 @@ M.RIVALS = [
     avatar: { skin: "#cba37f", hair: "#1c2a1c", robe: "#2f4a2f", style: "long", accessory: "none", beard: "long", scar: true }
   },
   {
-    name: "Sword Saint", title: "Frozen Peak", hp: 190, qi: 146,
+    name: "Sword Saint", title: "Frozen Peak", hp: 190, qi: 146, stance: "aggressive",
     techs: ["swordheart", "plumrain", "heavenedge", "flyingswallow", "onepoint", "rootedstance"],
     intro: "He has not drawn his sword in twenty years. It has not dulled.",
     avatar: { skin: "#e3c8ae", hair: "#d8d8d8", robe: "#2b3d5c", style: "long", accessory: "none", beard: "long", scar: false }
   },
   {
-    name: "Demon Cult Elder", title: "Final Trial", hp: 208, qi: 164,
+    name: "Demon Cult Elder", title: "Final Trial", hp: 208, qi: 164, stance: "guarded",
     techs: ["dragonfist", "buddhapalm", "deathtouch", "shadowblade", "heavenedge", "ninebreath", "goldenbell", "avalanche"],
     intro: "The last gate of the trial. He has broken better fighters than you.",
     avatar: { skin: "#cbb096", hair: "#e8e3d6", robe: "#3a1220", style: "long", accessory: "none", beard: "long", scar: true }
   }
 ];
+
+M.STANCES = {
+  aggressive: { name: "Aggressive", icon: "攻", deal: 1.15, take: 1.10, desc: "+15% damage dealt, +10% taken" },
+  balanced:   { name: "Balanced",   icon: "和", deal: 1.00, take: 1.00, desc: "No strengths, no openings" },
+  guarded:    { name: "Guarded",    icon: "守", deal: 0.90, take: 0.85, desc: "-15% damage taken, -10% dealt" }
+};
 
 M.AVATAR_COLORS = {
   skin: ["#f0c9a5", "#e2b98f", "#d2a17c", "#c99570", "#b98a66", "#a8794f"],
