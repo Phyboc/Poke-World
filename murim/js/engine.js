@@ -23,6 +23,7 @@ window.M = window.M || {};
       xp: 0,
       coins: 40,
       face: 0,
+      drills: 0,
       sect: null,
       sectPoints: 0,
       sectNodes: [],
@@ -57,6 +58,7 @@ window.M = window.M || {};
     if (Number.isFinite(raw.xp)) out.xp = Math.max(0, raw.xp);
     if (Number.isFinite(raw.coins)) out.coins = Math.max(0, Math.floor(raw.coins));
     if (Number.isFinite(raw.face)) out.face = Math.max(0, Math.min(M.FACE.max, Math.floor(raw.face)));
+    if (Number.isFinite(raw.drills)) out.drills = Math.max(0, Math.floor(raw.drills));
     if (raw.sect && M.SECTS[raw.sect]) { out.sect = raw.sect; }
     if (Number.isFinite(raw.sectPoints)) out.sectPoints = Math.max(0, Math.floor(raw.sectPoints));
     if (Array.isArray(raw.sectNodes) && out.sect) {
@@ -206,7 +208,7 @@ window.M = window.M || {};
   };
 
   engine.sectBonuses = function () {
-    const out = { hp: 0, qi: 0, dodge: 0, guard: 0, heal: 0, lowHp: 0, dmg: {} };
+    const out = { hp: 0, qi: 0, dodge: 0, guard: 0, heal: 0, lowHp: 0, moveTrain: 0, dmg: {} };
     const s = engine.save;
     const sect = s && M.SECTS[s.sect];
     if (!sect) return out;
@@ -219,6 +221,7 @@ window.M = window.M || {};
       out.guard += e.guard || 0;
       out.heal += e.heal || 0;
       out.lowHp += e.lowHp || 0;
+      out.moveTrain += e.moveTrain || 0;
       for (const c of Object.keys(e.dmg || {})) out.dmg[c] = (out.dmg[c] || 0) + e.dmg[c];
     }
     return out;
@@ -346,6 +349,32 @@ window.M = window.M || {};
     }
     return best;
   }
+
+  engine.drillCost = function (id) {
+    const rank = rankOf(id);
+    return M.TRAINING.costs[Math.min(M.TRAINING.costs.length - 1, rank)];
+  };
+
+  /* Spend a session and coins to train one chosen movement art. */
+  engine.trainMovement = function (id) {
+    const s = engine.save;
+    const t = M.TECH[id];
+    if (!t || t.kind !== "move") return { ok: false, msg: "That is not a movement art." };
+    if (!s.learned.includes(id)) return { ok: false, msg: "You have not learned that art." };
+    if (rankOf(id) >= 3) return { ok: false, msg: "That art is already at rank 3." };
+    if ((s.drills || 0) < 1) return { ok: false, msg: "No training sessions — win a duel to earn more." };
+    const cost = engine.drillCost(id);
+    if ((s.coins || 0) < cost) return { ok: false, msg: `The drill costs ${cost} coins — you need ${cost - (s.coins || 0)} more.` };
+    const before = rankOf(id);
+    const gain = 1 + (engine.sectBonuses().moveTrain || 0);
+    s.coins -= cost;
+    s.drills--;
+    s.mastery[id] = (s.mastery[id] || 0) + gain;
+    const after = rankOf(id);
+    engine.persist();
+    engine.onChange();
+    return { ok: true, gain, rank: after, rankUp: after > before, name: t.name };
+  };
 
   engine.playerDefend = function (action) {
     const d = engine.duel;
@@ -599,7 +628,7 @@ window.M = window.M || {};
     } else if (defId === "__dodge") {
       const chance = engine.dodgeChance(defender, attacker);
       const art = bestMoveArt(defender);
-      if (defender === d.player && art) bumpMastery(art);
+      if (defender === d.player && art) bumpMastery(art, 1 + (engine.sectBonuses().moveTrain || 0));
       if (defender.qi >= M.DODGE.cost) defender.qi -= M.DODGE.cost;
 
       if (Math.random() * 100 < chance) {
@@ -763,9 +792,9 @@ window.M = window.M || {};
     }
   }
 
-  function bumpMastery(id) {
+  function bumpMastery(id, amount) {
     if (M.TECH[id] && M.TECH[id].ult) return;
-    engine.save.mastery[id] = (engine.save.mastery[id] || 0) + 1;
+    engine.save.mastery[id] = (engine.save.mastery[id] || 0) + (amount || 1);
   }
 
   function shuffle(list) {
@@ -847,6 +876,8 @@ window.M = window.M || {};
       }
       d.choices = draftChoices(2);
       engine.addXp(80 + d.rivalIndex * 30);
+      engine.save.drills = (engine.save.drills || 0) + M.TRAINING.perWin;
+      d.drillsGain = M.TRAINING.perWin;
       const purse = 20 + d.rivalIndex * 5;
       engine.save.coins = (engine.save.coins || 0) + Math.round(purse * (1 + (engine.faceRank().purse || 0) / 100));
       addFace(M.FACE.winBase + d.rivalIndex * M.FACE.winPerStage);

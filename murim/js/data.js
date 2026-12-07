@@ -238,7 +238,8 @@ M.SECTS = {
     nodes: [
       { id: "edge", name: "Edge Familiarity", desc: "+8% sword damage", eff: { dmg: { sword: 0.08 } } },
       { id: "swordqi", name: "Sword Qi Circulation", desc: "+10 max Qi · +5% sword damage", eff: { qi: 10, dmg: { sword: 0.05 } } },
-      { id: "oneblade", name: "One With the Blade", desc: "+15% sword damage · +5 dodge", eff: { dmg: { sword: 0.15 }, dodge: 5 } }
+      { id: "oneblade", name: "One With the Blade", desc: "+15% sword damage · +5 dodge", eff: { dmg: { sword: 0.15 }, dodge: 5 } },
+      { id: "swordwind", name: "Sword-Wind Steps", desc: "+3 dodge · movement arts gain +1 mastery from dodges and drills", eff: { dodge: 3, moveTrain: 1 } }
     ]
   },
   palm: {
@@ -247,7 +248,8 @@ M.SECTS = {
     nodes: [
       { id: "softness", name: "Cloud Softness", desc: "+12 max HP · +8% palm damage", eff: { hp: 12, dmg: { palm: 0.08 } } },
       { id: "cloudguard", name: "Cloud Guard", desc: "Guard reduces 8% more damage", eff: { guard: 0.08 } },
-      { id: "emptypalm", name: "Empty Palm", desc: "+15% palm damage · healing arts restore 8 more HP", eff: { dmg: { palm: 0.15 }, heal: 8 } }
+      { id: "emptypalm", name: "Empty Palm", desc: "+15% palm damage · healing arts restore 8 more HP", eff: { dmg: { palm: 0.15 }, heal: 8 } },
+      { id: "cloudwalk", name: "Cloud-Walking", desc: "+4 dodge · movement arts gain +1 mastery from dodges and drills", eff: { dodge: 4, moveTrain: 1 } }
     ]
   },
   fist: {
@@ -256,11 +258,15 @@ M.SECTS = {
     nodes: [
       { id: "ironbody", name: "Iron Body", desc: "+15 max HP", eff: { hp: 15 } },
       { id: "ironwill", name: "Iron Will", desc: "+8% fist damage · +2 dodge", eff: { dmg: { fist: 0.08 }, dodge: 2 } },
-      { id: "breakmountain", name: "Break the Mountain", desc: "+12% fist damage · take 10% less damage below 40% HP", eff: { dmg: { fist: 0.12 }, lowHp: 0.10 } }
+      { id: "breakmountain", name: "Break the Mountain", desc: "+12% fist damage · take 10% less damage below 40% HP", eff: { dmg: { fist: 0.12 }, lowHp: 0.10 } },
+      { id: "swiftroot", name: "Rooted Then Swift", desc: "+2 dodge · movement arts gain +1 mastery from dodges and drills", eff: { dodge: 2, moveTrain: 1 } }
     ]
   }
 };
 M.SECT_POINTS_PER_WIN = 1;
+
+/* Training yard: coin drills that add movement mastery to a chosen art. */
+M.TRAINING = { perWin: 2, costs: [10, 15, 25] };
 
 /* Manuals: a peddler's rotating stock of scarce techniques bought with coins. */
 M.MANUAL = { slots: 3, basePrice: 26, tierPrice: 22, moveExtra: 10 };

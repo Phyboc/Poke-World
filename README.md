@@ -55,7 +55,8 @@ Ultimates cannot be drafted or mastered, and a counter only cuts them to 60%.
 ## Face, sects and manuals
 
 - **Face** is reputation, 0–100. Wins raise it (more for later stages), losses and forfeits lower it. Each rank — Noticed, Respected, Renowned, Living Legend — adds a manual discount and a larger victory purse.
-- **Sects** are a permanent choice of three: Sword Pavilion, Cloud Palm Sect or Iron Fist Temple. Joining grants the sect's opening art and one lesson point; every win earns another (bosses earn two). Each sect has three passive lessons (HP/Qi, school damage, guard, healing, dodge or a low-health defence).
+- **Sects** are a permanent choice of three: Sword Pavilion, Cloud Palm Sect or Iron Fist Temple. Joining grants the sect's opening art and one lesson point; every win earns another (bosses earn two). Each sect has four passive lessons (HP/Qi, school damage, guard, healing, dodge or a low-health defence); the final lesson is a **Qinggong** node that adds dodge and makes every movement dodge and yard drill grant +1 extra mastery.
+- The **training yard** turns victories into movement training: every win grants 2 sessions, and each session spends coins (10/15/25 by current rank) to add mastery to a movement art you choose. This is the only way to rank a lower-tier art once a higher-tier one is known.
 - The **Wandering Peddler** sells three manuals for coins. Stock is fixed until your next victory, each manual can be bought once, and prices rise with tier. Movement-art manuals cost extra. The stock pool is limited by the stages you have unlocked.
 
 ## Rivals
@@ -72,7 +73,7 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 
 ## In-game help
 
-- **Codex** (header button) explains the counter ring, guard/dodge and movement arts, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
+- **Codex** (header button) explains the counter ring, guard/dodge, movement arts and the training yard, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
 - A **first-duel tutorial** appears once on a new save and covers the same ground in four short steps.
 
 ## Project structure

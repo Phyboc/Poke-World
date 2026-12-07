@@ -127,6 +127,32 @@ window.M = window.M || {};
       panel.appendChild(mv);
     }
 
+    const yardMoves = s.learned.filter(id => M.TECH[id] && M.TECH[id].kind === "move");
+    if (yardMoves.length) {
+      const trainBonus = M.engine.sectBonuses().moveTrain || 0;
+      const yard = el("div", "yard-card");
+      yard.innerHTML = `
+        <div class="yard-head"><span class="sub">Training yard</span><span class="small muted">${s.drills || 0} sessions · ${s.coins || 0} coins</span></div>
+        <div class="small muted">Each drill adds ${1 + trainBonus} mastery to one chosen art — pick the art you actually want to rank. Every victory grants ${M.TRAINING.perWin} sessions.</div>
+        <div class="yard-list">${yardMoves.map(id => {
+          const v = M.engine.techniqueView(id);
+          const maxed = v.rank >= 3;
+          const uses = (s.mastery[id] || 0) % 4;
+          const cost = M.engine.drillCost(id);
+          const can = !maxed && (s.drills || 0) > 0 && (s.coins || 0) >= cost;
+          const action = maxed
+            ? `<span class="sect-owned">Max rank</span>`
+            : `<button class="btn" data-drill="${id}" ${can ? "" : "disabled"}>${cost} coins</button>`;
+          return `<div class="yard-row"><div class="yard-body"><div class="yard-name">${M.TECH[id].name}</div>
+            <div class="small muted">rank ${v.rank}/3 · ${maxed ? "mastered" : `${uses}/4 to next rank`}</div></div>${action}</div>`;
+        }).join("")}</div>`;
+      yard.querySelectorAll("[data-drill]").forEach(b => b.addEventListener("click", () => {
+        const res = M.engine.trainMovement(b.dataset.drill);
+        toast(res.ok ? `${res.name}: +${res.gain} mastery${res.rankUp ? ` — rank ${res.rank}` : ""}.` : res.msg);
+      }));
+      panel.appendChild(yard);
+    }
+
     const face = s.face || 0;
     const faceRank = M.engine.faceRank();
     const nextRank = M.FACE_RANKS.find(r => r.at > face);
@@ -671,6 +697,7 @@ window.M = window.M || {};
         ${body}
         ${d.faceGain ? `<div class="small" style="margin-top:6px;color:${d.faceGain > 0 ? "var(--gold)" : "#e6897f"}">Face ${d.faceGain > 0 ? "+" : ""}${d.faceGain}</div>` : ""}
         ${d.sectPoint ? `<div class="small" style="margin-top:4px;color:#8ee6a8">Sect lesson +${d.sectPoint}</div>` : ""}
+        ${d.drillsGain ? `<div class="small" style="margin-top:4px;color:#9fd8e8">Training sessions +${d.drillsGain}</div>` : ""}
       </div>
     `;
 
@@ -765,7 +792,8 @@ window.M = window.M || {};
           <li><b>💨 Dodge</b> — ${M.DODGE.cost} Qi, evade completely on success (+10 Flow); a failed dodge takes <b>20% extra</b> damage.</li>
         </ul>
         <p>Dodge chance is <b>${M.DODGE.base}% + ${M.DODGE.defWeight}× your movement score − ${M.DODGE.atkWeight}× their movement score</b>, kept between ${M.DODGE.min}% and ${M.DODGE.max}%. Movement score grows with each movement art's <b>rank</b> (mastery earned in duels) and its tier. Answering with an attack art while defending still lets the strike land in full — only a true counter cuts it.</p>
-        <p class="small muted">Movement arts are passive: learn them through the draft and they never appear as attack buttons. Every strike that lands earns coins, winning pays a purse, and forfeiting costs 15% of your coins.</p>
+        <p class="small muted">Movement arts are passive: learn them through the draft and they never appear as attack buttons. Only the highest-tier art gains mastery from a duel dodge, so use the <b>training yard</b> on the home screen to drill a specific art — each victory grants ${M.TRAINING.perWin} sessions, and drills cost coins. Movement arts normally need 4 uses per rank (maximum rank 3).</p>
+        <p class="small muted">Every strike that lands earns coins, winning pays a purse, and forfeiting costs 15% of your coins.</p>
       </section>
       <section class="codex-section">
         <h3>Sects and face</h3>
