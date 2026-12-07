@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Murim — Duel of the Martial Forest</title>
+<style>
+  :root{
+    --ink:#0d0f14;
+    --ink2:#141824;
+    --panel:#1a1f2e;
+    --line:#2c3448;
+    --paper:#e8e2d2;
+    --muted:#8a93a8;
+    --gold:#d9b25c;
+    --red:#c2453f;
+    --green:#6fbf8f;
+    --sword:#c9d6ff;
+    --fist:#ffb38a;
+    --palm:#9fe8c9;
+    --finger:#e0b3ff;
+    --blade:#ffd36e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #232a3d 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 110%, #2a1a1a 0%, transparent 55%),
+      var(--ink);
+    color:var(--paper);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 16px 40px}
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:14px;flex-wrap:wrap;margin-bottom:18px;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .seal{
+    width:44px;height:44px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(160deg,#3a1414,#7d2320);
+    border:1px solid #a3483f;color:#f3d9c4;font-weight:700;font-size:20px;
+    box-shadow:0 6px 18px rgba(0,0,0,.45);
+  }
+  h1{font-size:20px;margin:0;letter-spacing:.08em;text-transform:uppercase}
+  .sub{font-size:12px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .chip{
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:8px 12px;font-size:13px;color:var(--muted);
+  }
+  .chip b{color:var(--paper);font-size:15px;margin-left:6px}
+  .panel{
+    background:linear-gradient(180deg,rgba(28,34,50,.92),rgba(18,22,33,.92));
+    border:1px solid var(--line);border-radius:16px;padding:18px;
+    box-shadow:0 18px 40px rgba(0,0,0,.35);
+  }
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .grow{flex:1}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:#222a3d;color:var(--paper);
+    padding:11px 16px;border-radius:10px;font-size:14px;cursor:pointer;
+    transition:.15s;font-weight:600;letter-spacing:.02em;
+  }
+  .btn:hover{background:#2b3550;border-color:#3c496b;transform:translateY(-1px)}
+  .btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+  .btn.primary{background:linear-gradient(160deg,#8a2b26,#5c1b18);border-color:#a3483f}
+  .btn.primary:hover{background:linear-gradient(160deg,#a3342e,#6d211d)}
+  .btn.gold{background:linear-gradient(160deg,#8a6f2a,#5c4a1a);border-color:#a98d3f;color:#ffe9b0}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .rivals{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:14px}
+  .rival{
+    border:1px solid var(--line);border-radius:12px;padding:13px;background:#161b29;
+    display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;
+  }
+  .rival.locked{opacity:.45}
+  .rival.next{border-color:var(--gold);box-shadow:0 0 0 1px rgba(217,178,92,.35)}
+  .rival .name{font-weight:700;font-size:15px}
+  .rival .title{font-size:12px;color:var(--muted)}
+  .rival .lvl{position:absolute;top:10px;right:12px;font-size:11px;color:var(--gold);letter-spacing:.1em}
+  .rival .go{margin-top:8px}
+  .badge{font-size:11px;color:var(--green);font-weight:700;letter-spacing:.08em}
+  /* duel */
+  .fighter{border:1px solid var(--line);border-radius:14px;padding:14px;background:#151a27}
+  .fighter.active{border-color:var(--gold);box-shadow:0 0 0 1px rgba(217,178,92,.25)}
+  .fhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+  .fname{font-weight:700;letter-spacing:.04em}
+  .fsub{font-size:12px;color:var(--muted)}
+  .bar{height:12px;border-radius:8px;background:#0c0f16;border:1px solid var(--line);overflow:hidden;position:relative}
+  .bar > i{display:block;height:100%;width:100%;transition:width .35s ease}
+  .hp > i{background:linear-gradient(90deg,#8e2b27,#d85a4f)}
+  .qi > i{background:linear-gradient(90deg,#2f6e8e,#5fc2d8)}
+  .barlabel{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin:6px 0 3px}
+  .techniques{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:12px}
+  .tech{
+    border:1px solid var(--line);border-radius:10px;padding:10px;background:#1b2233;
+    cursor:pointer;text-align:left;color:var(--paper);transition:.14s;position:relative;
+  }
+  .tech:hover{transform:translateY(-2px);background:#232c42}
+  .tech:disabled{opacity:.3;cursor:not-allowed;transform:none}
+  .tech .tname{font-weight:700;font-size:13px;display:block}
+  .tech .tmeta{font-size:11px;color:var(--muted);margin-top:4px;display:flex;gap:8px;align-items:center}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .incoming{
+    border:1px solid #a3483f;border-radius:12px;padding:14px;background:linear-gradient(180deg,#2a1517,#1a1012);
+    margin:12px 0;
+  }
+  .incoming .mv{font-size:22px;font-weight:800;letter-spacing:.03em}
+  .timer{height:9px;border-radius:6px;background:#0c0f16;border:1px solid var(--line);overflow:hidden;margin-top:10px}
+  .timer > i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d85a4f,#d9b25c)}
+  .log{
+    margin-top:14px;border:1px solid var(--line);border-radius:12px;background:#10141e;
+    padding:10px 12px;max-height:180px;overflow:auto;font-size:13px;line-height:1.55;
+  }
+  .log p{margin:0 0 4px}
+  .log .good{color:#8fd8a8}
+  .log .bad{color:#e6897f}
+  .log .gold{color:var(--gold)}
+  .overlay{
+    position:fixed;inset:0;background:rgba(6,8,12,.78);backdrop-filter:blur(3px);
+    display:grid;place-items:center;padding:20px;z-index:50;
+  }
+  .overlay .card{max-width:430px;width:100%;text-align:center}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
+    background:#222a3d;border:1px solid var(--gold);color:#ffe9b0;
+    padding:11px 18px;border-radius:10px;font-size:14px;z-index:60;
+    box-shadow:0 12px 30px rgba(0,0,0,.5);
+  }
+  .divider{height:1px;background:var(--line);margin:16px 0}
+  @media(max-width:720px){
+    .techniques{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+    h1{font-size:17px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="seal">武</div>
+      <div>
+        <h1>Duel of the Martial Forest</h1>
+        <div class="sub">Give a move · Read it · Counter it</div>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+  <main id="app"></main>
+</div>
+<script>
+"use strict";
+
+/* ---------------- data ---------------- */
+const CATS = {
+  sword:  { name:"Sword",  color:"#c9d6ff", icon:"⚔" },
+  fist:   { name:"Fist",   color:"#ffb38a", icon:"✊" },
+  palm:   { name:"Palm",   color:"#9fe8c9", icon:"✋" },
+  finger: { name:"Finger", color:"#e0b3ff", icon:"☝" },
+  blade:  { name:"Blade",  color:"#ffd36e", icon:"🗡" }
+};
+/* each category beats the next */
+const BEATS = { sword:"fist", fist:"palm", palm:"finger", finger:"blade", blade:"sword" };
+
+const TECH = {
+  slash:      { name:"Slash",          cat:"sword",  power:18, cost:8  },
+  pierce:     { name:"Pierce",         cat:"sword",  power:22, cost:10 },
+  whirlwind:  { name:"Whirlwind",      cat:"sword",  power:26, cost:14 },
+  heavenedge: { name:"Heaven's Edge",  cat:"sword",  power:34, cost:20 },
+  ironfist:   { name:"Iron Fist",      cat:"fist",   power:16, cost:7  },
+  crush:      { name:"Crushing Blow",  cat:"fist",   power:20, cost:9  },
+  barrage:    { name:"Storm Barrage",  cat:"fist",   power:24, cost:12 },
+  dragonfist: { name:"Dragon Fist",    cat:"fist",   power:32, cost:18 },
+  palmstrike: { name:"Palm Strike",    cat:"palm",   power:15, cost:6  },
+  cloudpalm:  { name:"Cloud Palm",     cat:"palm",   power:19, cost:8  },
+  shockwave:  { name:"Shockwave Palm", cat:"palm",   power:23, cost:11 },
+  buddhapalm: { name:"Buddha's Palm",  cat:"palm",   power:30, cost:17 },
+  point:      { name:"Pressure Point", cat:"finger", power:14, cost:5  },
+  meridian:   { name:"Meridian Snap",  cat:"finger", power:18, cost:7  },
+  needle:     { name:"Needle Finger",  cat:"finger", power:21, cost:9  },
+  deathtouch: { name:"Death Touch",    cat:"finger", power:28, cost:16 },
+  cut:        { name:"Quick Cut",      cat:"blade",  power:17, cost:7  },
+  sever:      { name:"Sever",          cat:"blade",  power:21, cost:9  },
+  rend:       { name:"Rending Blade",  cat:"blade",  power:25, cost:12 },
+  shadowblade:{ name:"Shadow Blade",   cat:"blade",  power:33, cost:19 }
+};
+
+const LEARN_ORDER = [
+  "whirlwind","crush","shockwave","needle","sever","cloudpalm","pierce",
+  "meridian","rend","barrage","buddhapalm","dragonfist","shadowblade","deathtouch","heavenedge"
+];
+
+const RIVALS = [
+  { name:"Bandit Scout",     title:"Mountain Pass",      hp:90,  qi:70,  techs:["slash","ironfist"] },
+  { name:"Rogue Blade",      title:"Drifting Swordsman", hp:100, qi:80,  techs:["cut","needle","slash"] },
+  { name:"Iron Monk",        title:"Shaolin Wanderer",   hp:112, qi:88,  techs:["ironfist","palmstrike","crush"] },
+  { name:"Silent Fingers",   title:"Poison Hall",        hp:122, qi:96,  techs:["point","needle","meridian"] },
+  { name:"Twin Palm Adept",  title:"Cloud Sect",         hp:136, qi:106, techs:["shockwave","cloudpalm","palmstrike"] },
+  { name:"Crimson Swordsman",title:"Blood Plum Blossom", hp:152, qi:116, techs:["pierce","whirlwind","heavenedge"] },
+  { name:"Shadow Blade",     title:"Night Market",       hp:168, qi:126, techs:["rend","sever","shadowblade","cut"] },
+  { name:"Demon Cult Elder", title:"Final Trial",        hp:192, qi:150, techs:["dragonfist","buddhapalm","deathtouch","shadowblade","heavenedge"] }
+];
+
+const COUNTER_SECONDS = 6;
+const SAVE_KEY = "murim_duel_v1";
+
+/* ---------------- save ---------------- */
+function defaultSave(){
+  return { version:1, wins:0, losses:0, unlocked:1, learned:["slash","ironfist","palmstrike"] };
+}
+function loadSave(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return defaultSave();
+    const s = JSON.parse(raw);
+    return migrate(s);
+  }catch(e){ return defaultSave(); }
+}
+function migrate(s){
+  const d = defaultSave();
+  if(!s || typeof s !== "object") return d;
+  if(s.version > 1) return d;
+  const out = {
+    version:1,
+    wins: Number.isFinite(s.wins) ? s.wins : 0,
+    losses: Number.isFinite(s.losses) ? s.losses : 0,
+    unlocked: Math.min(RIVALS.length, Math.max(1, Number.isFinite(s.unlocked) ? s.unlocked : 1)),
+    learned: Array.isArray(s.learned) ? s.learned.filter(id => TECH[id]) : []
+  };
+  if(out.learned.length < 1) out.learned = d.learned;
+  for(const id of out.learned){ if(!out.learned.includes(id)) {} }
+  if(!out.learned.includes("slash")) out.learned.push("slash");
+  return out;
+}
+function saveGame(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){}
+}
+let save = loadSave();
+
+/* ---------------- helpers ---------------- */
+const $ = sel => document.querySelector(sel);
+function el(tag, cls, html){
+  const n = document.createElement(tag);
+  if(cls) n.className = cls;
+  if(html != null) n.innerHTML = html;
+  return n;
+}
+function catBadge(cat){
+  const c = CATS[cat];
+  return `<span class="dot" style="background:${c.color}"></span> ${c.icon} ${c.name}`;
+}
+function attackPower(tech, fighter){
+  const q = fighter.qi / fighter.maxQi;
+  return tech.power * (0.55 + 0.45 * Math.max(0, Math.min(1, q)));
+}
+function toast(msg){
+  const old = document.querySelector(".toast");
+  if(old) old.remove();
+  const t = el("div", "toast", msg);
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+
+/* ---------------- screens ---------------- */
+let screen = "home";
+let duel = null;
+let timerHandle = null;
+
+function renderStats(){
+  const box = $("#stats");
+  box.innerHTML = `
+    <div class="chip">Wins<b>${save.wins}</b></div>
+    <div class="chip">Losses<b>${save.losses}</b></div>
+    <div class="chip">Techniques<b>${save.learned.length}</b></div>
+    <div class="chip">Trial<b>${Math.min(save.unlocked, RIVALS.length)} / ${RIVALS.length}</b></div>
+  `;
+}
+
+function renderHome(){
+  screen = "home";
+  stopTimer();
+  const app = $("#app");
+  app.innerHTML = "";
+  const panel = el("div", "panel");
+  panel.innerHTML = `
+    <div class="row" style="align-items:baseline;justify-content:space-between">
+      <div>
+        <div class="sub">Your Path</div>
+        <div style="font-size:18px;font-weight:700;margin-top:4px">The Ascending Trial</div>
+      </div>
+      <div class="muted small">One rival per stage · defeat them to learn a new technique</div>
+    </div>
+    <div class="divider"></div>
+    <div class="rivals" id="rivalList"></div>
+  `;
+  const list = panel.querySelector("#rivalList");
+  RIVALS.forEach((r, i) => {
+    const unlocked = i < save.unlocked;
+    const defeated = i < save.unlocked - 1;
+    const next = i === save.unlocked - 1;
+    const card = el("div", "rival" + (unlocked ? "" : " locked") + (next ? " next" : ""));
+    card.innerHTML = `
+      <div class="lvl">STAGE ${i + 1}</div>
+      <div class="name">${unlocked ? r.name : "??? ???"}</div>
+      <div class="title">${unlocked ? r.title : "Sealed until the prior foe falls"}</div>
+      <div class="small muted">HP ${unlocked ? r.hp : "—"} · Qi ${unlocked ? r.qi : "—"} · ${unlocked ? r.techs.length : "?"} arts</div>
+      ${defeated ? `<div class="badge">DEFEATED</div>` : ""}
+      <div class="go">
+        <button class="btn ${next ? "primary" : ""}" ${unlocked ? "" : "disabled"} data-rival="${i}">
+          ${defeated ? "Duel Again" : next ? "Begin Duel" : "Locked"}
+        </button>
+      </div>
+    `;
+    const btn = card.querySelector("button");
+    if(unlocked) btn.addEventListener("click", () => startDuel(i));
+    list.appendChild(card);
+  });
+  const reset = el("div", "row", "");
+  reset.style.marginTop = "18px";
+  reset.innerHTML = `<button class="btn" id="resetBtn" style="font-size:12px">Reset Progress</button>`;
+  reset.querySelector("#resetBtn").addEventListener("click", () => {
+    if(confirm("Erase all progress and begin again?")){
+      save = defaultSave(); saveGame(); renderStats(); renderHome();
+    }
+  });
+  panel.appendChild(reset);
+  app.appendChild(panel);
+  renderStats();
+}
+
+/* ---------------- duel ---------------- */
+function startDuel(index){
+  const r = RIVALS[index];
+  duel = {
+    rivalIndex: index,
+    player: { name:"You", hp:100, maxHp:100, qi:100, maxQi:100, techs: save.learned.slice() },
+    rival:  { name:r.name, hp:r.hp, maxHp:r.hp, qi:r.qi, maxQi:r.qi, techs: r.techs.slice() },
+    attacker: "player",
+    phase: "choose",       /* choose | counter | resolve | over */
+    pending: null,
+    deadline: 0,
+    log: [],
+    result: null      /* win | loss */
+  };
+  screen = "duel";
+  logLine(`The duel begins — <b>${r.name}</b> of ${r.title}.`, "gold");
+  renderDuel();
+  if(duel.attacker === "rival") rivalAttack();
+}
+
+function logLine(html, cls){
+  duel.log.push({ html, cls: cls || "" });
+}
+
+function renderDuel(){
+  stopTimer();
+  const app = $("#app");
+  app.innerHTML = "";
+  if(!duel) return renderHome();
+
+  const wrap = el("div");
+  const top = el("div", "row");
+  top.style.alignItems = "stretch";
+
+  top.appendChild(fighterCard(duel.player, "player", duel.attacker === "player"));
+  const mid = el("div");
+  mid.style.cssText = "display:flex;align-items:center;justify-content:center;min-width:54px";
+  mid.innerHTML = `<div style="font-size:22px;color:var(--gold);font-weight:800">VS</div>`;
+  top.appendChild(mid);
+  top.appendChild(fighterCard(duel.rival, "rival", duel.attacker === "rival"));
+  wrap.appendChild(top);
+
+  const center = el("div", "panel");
+  center.style.marginTop = "14px";
+
+  if(duel.phase === "choose" && duel.attacker === "player"){
+    center.innerHTML = `<div class="sub">Your turn to strike</div>
+      <div style="font-size:16px;font-weight:700;margin:4px 0 2px">Choose a technique to unleash.</div>
+      <div class="muted small">Qi empowers every art — spend it well.</div>`;
+    center.appendChild(techniqueGrid(duel.player, id => playerAttack(id, null)));
+  } else if(duel.phase === "counter" && duel.attacker === "rival"){
+    const t = TECH[duel.pending];
+    const c = CATS[t.cat];
+    center.innerHTML = `
+      <div class="sub">Incoming technique — read it, then counter</div>
+      <div class="incoming">
+        <div class="mv" style="color:${c.color}">${c.icon} ${t.name}</div>
+        <div class="small muted" style="margin-top:4px">${catBadge(t.cat)} · raw power ${t.power}</div>
+        <div class="timer"><i id="timerFill"></i></div>
+        <div class="small muted" style="margin-top:6px"><span id="timerText">${COUNTER_SECONDS}</span>s to answer</div>
+      </div>
+      <div class="small muted">Counter its category: ${counterHint(t.cat)}</div>
+    `;
+    center.appendChild(techniqueGrid(duel.player, id => playerCounter(id)));
+    startTimer();
+  } else if(duel.phase === "resolve"){
+    center.innerHTML = `<div class="muted">Resolving…</div>`;
+  } else if(duel.phase === "counter" && duel.attacker === "player"){
+    center.innerHTML = `<div class="muted">Your rival studies your move…</div>`;
+  }
+
+  wrap.appendChild(center);
+  wrap.appendChild(logBox());
+  app.appendChild(wrap);
+
+  if(duel.phase === "over") showResult();
+}
+
+function counterHint(cat){
+  return `<b style="color:${CATS[BEATS[cat]].color}">${CATS[BEATS[cat]].icon} ${CATS[BEATS[cat]].name}</b>`;
+}
+
+function fighterCard(f, side, active){
+  const card = el("div", "fighter grow" + (active ? " active" : ""));
+  const hpPct = Math.max(0, f.hp / f.maxHp * 100);
+  const qiPct = Math.max(0, f.qi / f.maxQi * 100);
+  card.innerHTML = `
+    <div class="fhead">
+      <div>
+        <div class="fname">${f.name}</div>
+        <div class="fsub">${side === "player" ? "Challenger" : "Rival"}</div>
+      </div>
+      ${active ? `<div class="badge" style="color:var(--gold)">ACTING</div>` : ""}
+    </div>
+    <div class="barlabel"><span>HP</span><span>${f.hp} / ${f.maxHp}</span></div>
+    <div class="bar hp"><i style="width:${hpPct}%"></i></div>
+    <div class="barlabel"><span>Qi</span><span>${f.qi} / ${f.maxQi}</span></div>
+    <div class="bar qi"><i style="width:${qiPct}%"></i></div>
+  `;
+  return card;
+}
+
+function techniqueGrid(fighter, onPick){
+  const grid = el("div", "techniques");
+  fighter.techs.forEach(id => {
+    const t = TECH[id];
+    const c = CATS[t.cat];
+    const can = fighter.qi >= t.cost;
+    const b = el("button", "tech");
+    b.disabled = !can;
+    b.innerHTML = `
+      <span class="tname" style="color:${c.color}">${c.icon} ${t.name}</span>
+      <span class="tmeta">${catBadge(t.cat)} <span>· ${t.cost} Qi</span></span>
+    `;
+    b.addEventListener("click", () => onPick(id));
+    grid.appendChild(b);
+  });
+  /* steady breath — recover qi instead of striking */
+  const breath = el("button", "tech");
+  breath.innerHTML = `
+    <span class="tname" style="color:#9fe8c9">🌬 Steady Breath</span>
+    <span class="tmeta">Recover 22 Qi · no damage</span>
+  `;
+  breath.addEventListener("click", () => onPick("__breath"));
+  grid.appendChild(breath);
+  return grid;
+}
+
+function logBox(){
+  const box = el("div", "log");
+  box.innerHTML = duel.log.slice(-40).map(l => `<p class="${l.cls}">${l.html}</p>`).join("");
+  box.scrollTop = box.scrollHeight;
+  return box;
+}
+
+function startTimer(){
+  duel.deadline = Date.now() + COUNTER_SECONDS * 1000;
+  const fill = document.querySelector("#timerFill");
+  const text = document.querySelector("#timerText");
+  timerHandle = setInterval(() => {
+    if(!duel || duel.phase !== "counter" || duel.attacker !== "rival"){
+      stopTimer(); return;
+    }
+    const left = Math.max(0, duel.deadline - Date.now());
+    const pct = left / (COUNTER_SECONDS * 1000) * 100;
+    if(fill) fill.style.width = pct + "%";
+    if(text) text.textContent = (left / 1000).toFixed(1);
+    if(left <= 0){
+      stopTimer();
+      const affordable = duel.player.techs.filter(id => TECH[id].cost <= duel.player.qi);
+      const pick = affordable.length ? affordable[Math.floor(Math.random() * affordable.length)] : "__breath";
+      logLine(`Too slow! You lash out with <b>${TECH[pick] ? TECH[pick].name : "a desperate breath"}</b>.`, "bad");
+      resolveExchange(pick);
+    }
+  }, 80);
+}
+function stopTimer(){
+  if(timerHandle){ clearInterval(timerHandle); timerHandle = null; }
+}
+
+/* ---------------- actions ---------------- */
+function playerAttack(id, _){
+  if(!duel || duel.phase !== "choose" || duel.attacker !== "player") return;
+  if(id === "__breath"){
+    duel.player.qi = Math.min(duel.player.maxQi, duel.player.qi + 22);
+    logLine(`You settle your breathing. <span class="good">+22 Qi</span>`, "good");
+    duel.attacker = "rival";
+    duel.phase = "choose";
+    renderDuel();
+    rivalAttack();
+    return;
+  }
+  const t = TECH[id];
+  if(duel.player.qi < t.cost) return;
+  duel.pending = id;
+  duel.phase = "counter";
+  renderDuel();
+  setTimeout(() => rivalCounter(id), 650);
+}
+
+function playerCounter(id){
+  if(!duel || duel.phase !== "counter" || duel.attacker !== "rival") return;
+  stopTimer();
+  resolveExchange(id);
+}
+
+function rivalAttack(){
+  if(!duel || duel.phase !== "choose" || duel.attacker !== "rival") return;
+  const r = duel.rival;
+  const options = r.techs.filter(id => TECH[id].cost <= r.qi);
+  let pick;
+  if(options.length === 0){
+    r.qi = Math.min(r.maxQi, r.qi + 22);
+    logLine(`<b>${r.name}</b> gathers Qi.`, "gold");
+    duel.attacker = "player"; duel.phase = "choose"; renderDuel(); return;
+  }
+  /* favour stronger arts, but keep some unpredictability */
+  pick = weightedPick(options, id => {
+    const t = TECH[id];
+    return 1 + t.power / 14 - (r.qi < t.cost + 6 ? 0.4 : 0);
+  });
+  duel.pending = pick;
+  duel.phase = "counter";
+  renderDuel();
+}
+
+function rivalCounter(atkId){
+  if(!duel || duel.phase !== "counter" || duel.attacker !== "player") return;
+  const r = duel.rival;
+  if(atkId === "__breath"){ /* nothing to counter */ duel.attacker = "rival"; duel.phase = "choose"; renderDuel(); return; }
+  const atk = TECH[atkId];
+  const counters = r.techs.filter(id => BEATS[TECH[id].cat] === atk.cat && TECH[id].cost <= r.qi);
+  let pick;
+  if(counters.length && Math.random() < 0.72){
+    pick = counters[Math.floor(Math.random() * counters.length)];
+  } else {
+    const affordable = r.techs.filter(id => TECH[id].cost <= r.qi);
+    pick = affordable.length ? affordable[Math.floor(Math.random() * affordable.length)] : "__breath";
+  }
+  resolveExchange(pick);
+}
+
+function resolveExchange(defId){
+  const atkId = duel.pending;
+  if(!atkId) return;
+  const atkTech = TECH[atkId];
+  const attacker = duel.attacker === "player" ? duel.player : duel.rival;
+  const defender = duel.attacker === "player" ? duel.rival : duel.player;
+
+  duel.phase = "resolve";
+
+  let defTech = defId && defId !== "__breath" ? TECH[defId] : null;
+
+  /* defender pays for their chosen counter */
+  let countered = false;
+  if(defTech){
+    if(defender.qi >= defTech.cost){
+      defender.qi -= defTech.cost;
+      countered = BEATS[defTech.cat] === atkTech.cat;
+    } else {
+      defTech = null;
+    }
+  }
+
+  const qFactor = attacker.qi / attacker.maxQi;
+  let dmg;
+  let fizzle = false;
+  if(attacker.qi < atkTech.cost){
+    dmg = 2; fizzle = true; attacker.qi = 0;
+  } else {
+    attacker.qi -= atkTech.cost;
+    dmg = atkTech.power * (0.55 + 0.45 * Math.max(0, Math.min(1, qFactor)));
+    if(countered) dmg *= 0.35;
+    dmg = Math.max(1, Math.round(dmg));
+  }
+
+  defender.hp = Math.max(0, defender.hp - dmg);
+  defender.qi = Math.min(defender.maxQi, defender.qi + 6);
+
+  const atkName = `<b>${attacker.name}</b>`;
+  const defName = `<b>${defender.name}</b>`;
+  const c = CATS[atkTech.cat];
+  let line = `${atkName} strikes with <span style="color:${c.color}">${c.icon} ${atkTech.name}</span> — `;
+  if(fizzle){
+    line += `<span class="bad">Qi spent! Fizzled for ${dmg}.</span>`;
+  } else if(countered){
+    const dc = CATS[defTech.cat];
+    line += `${defName} reads it with <span style="color:${dc.color}">${dc.icon} ${defTech.name}</span> — <span class="good">countered! ${dmg} dmg.</span>`;
+  } else {
+    line += defTech ? `${defName} answers with ${defTech.name}, but it is not a counter — <span class="bad">${dmg} dmg.</span>`
+                    : `<span class="bad">${dmg} dmg.</span>`;
+  }
+  logLine(line, "");
+
+  /* KO check */
+  if(defender.hp <= 0 || attacker.hp <= 0){
+    finishDuel(defender.hp <= 0 ? (defender === duel.player ? "loss" : "win") : (attacker === duel.player ? "loss" : "win"));
+    return;
+  }
+
+  /* roles swap */
+  duel.attacker = duel.attacker === "player" ? "rival" : "player";
+  duel.pending = null;
+  duel.phase = "choose";
+  renderDuel();
+
+  if(duel.attacker === "rival"){
+    setTimeout(() => rivalAttack(), 700);
+  }
+}
+
+function finishDuel(result){
+  duel.result = result;
+  duel.phase = "over";
+  stopTimer();
+  if(result === "win"){
+    save.wins++;
+    let learned = null;
+    for(const id of LEARN_ORDER){
+      if(!save.learned.includes(id)){ save.learned.push(id); learned = id; break; }
+    }
+    if(duel.rivalIndex + 1 >= save.unlocked && duel.rivalIndex + 1 < RIVALS.length){
+      save.unlocked = Math.max(save.unlocked, duel.rivalIndex + 2);
+    }
+    saveGame();
+    duel.learned = learned;
+  } else {
+    save.losses++;
+    saveGame();
+  }
+  renderDuel();
+  renderStats();
+}
+
+function showResult(){
+  const overlay = el("div", "overlay");
+  const card = el("div", "card panel");
+  const win = duel.result === "win";
+  const learnedTech = duel.learned ? TECH[duel.learned] : null;
+  card.innerHTML = `
+    <div class="sub">${win ? "Victory" : "Defeat"}</div>
+    <div style="font-size:30px;font-weight:800;margin:8px 0 10px;color:${win ? "var(--gold)" : "#e6897f"}">
+      ${win ? "The Duel Is Yours" : "You Have Fallen"}
+    </div>
+    <div class="muted" style="line-height:1.6">
+      ${win
+        ? `You bested <b>${duel.rival.name}</b>. The martial forest takes note.`
+        : `<b>${duel.rival.name}</b> proved the stronger this day. Your path continues.`}
+    </div>
+    ${learnedTech ? `
+      <div class="divider"></div>
+      <div class="small muted">Technique learned</div>
+      <div style="font-size:19px;font-weight:800;color:${CATS[learnedTech.cat].color};margin-top:6px">
+        ${CATS[learnedTech.cat].icon} ${learnedTech.name}
+      </div>
+      <div class="small muted">${catBadge(learnedTech.cat)} · power ${learnedTech.power} · ${learnedTech.cost} Qi</div>
+    ` : ""}
+    <div class="divider"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn primary" id="continueBtn">Return to the Trial</button>
+    </div>
+  `;
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
+  card.querySelector("#continueBtn").addEventListener("click", () => {
+    overlay.remove();
+    duel = null;
+    renderHome();
+  });
+}
+
+/* ---------------- misc ---------------- */
+function weightedPick(list, weightFn){
+  const weights = list.map(weightFn);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let roll = Math.random() * total;
+  for(let i = 0; i < list.length; i++){
+    roll -= weights[i];
+    if(roll <= 0) return list[i];
+  }
+  return list[list.length - 1];
+}
+
+/* ---------------- boot ---------------- */
+renderHome();
+</script>
+</body>
+</html>
