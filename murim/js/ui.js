@@ -111,6 +111,21 @@ window.M = window.M || {};
       panel.appendChild(tk);
     }
 
+    const moves = s.learned.filter(id => M.TECH[id] && M.TECH[id].kind === "move");
+    if (moves.length) {
+      const mv = el("div", "move-card");
+      mv.innerHTML = `
+        <div class="sub">Movement arts · passive dodge</div>
+        <div class="move-list">
+          ${moves.map(id => {
+            const v = M.engine.techniqueView(id);
+            return `<div class="move-row"><span class="move-name">${M.TECH[id].name}</span><span class="move-tier">tier ${M.TECH[id].tier || 1}</span><span class="move-rank">rank ${v.rank}/3</span></div>`;
+          }).join("")}
+        </div>
+        <div class="small muted">Dodge is offered whenever a rival strikes; the chance rises with each art's rank and tier, and falls against swift opponents.</div>`;
+      panel.appendChild(mv);
+    }
+
     const list = el("div", "rivals");
     M.RIVALS.forEach((r, i) => {
       const unlocked = i < s.unlocked;
@@ -264,45 +279,94 @@ window.M = window.M || {};
   /* ---------- duel ---------- */
   function renderDuel(app) {
     const d = M.engine.duel;
-    const wrap = el("div");
+    const meta = d.breakthrough ? { bg: "tribulation" } : (M.RIVALS[d.rivalIndex] || { bg: "pass" });
+    const stage = el("div", "battle-stage bg-" + (meta.bg || "pass"));
 
-    const tools = el("div", "duel-tools");
-    const forfeit = el("button", "btn ghost", "Forfeit");
-    forfeit.addEventListener("click", () => {
+    stage.innerHTML = `
+      <div class="bg-moon"></div>
+      <div class="bg-ridge far"></div>
+      <div class="bg-ridge near"></div>
+      <button class="battle-forfeit" id="forfeitBtn">Forfeit</button>
+      <div class="arena">
+        <div class="unit foe">
+          ${plateHtml(d.rival, "foe")}
+          ${spriteHtml(d.rival, "foe", d.lastHit)}
+        </div>
+        <div class="unit ally">
+          ${spriteHtml(d.player, "ally", d.lastHit)}
+          ${plateHtml(d.player, "ally")}
+        </div>
+      </div>
+      <div class="battle-hud">
+        <div class="hud-log" id="hudLog"></div>
+        <div class="hud-menu" id="hudMenu"></div>
+      </div>
+    `;
+
+    const hudLog = stage.querySelector("#hudLog");
+    hudLog.innerHTML = d.log.slice(-30).reverse().map(l => `<p class="${l.cls}">${l.html}</p>`).join("");
+    hudLog.scrollTop = 0;
+
+    buildMenu(stage.querySelector("#hudMenu"), d);
+
+    stage.querySelector("#forfeitBtn").addEventListener("click", () => {
       if (confirm("Forfeit this duel? You lose 15% of your coins.")) M.engine.forfeit();
     });
-    tools.appendChild(forfeit);
-    wrap.appendChild(tools);
 
-    const top = el("div", "row duel-top");
-    top.appendChild(fighterCard(d.player, "player", d.attacker === "player", d.lastHit));
-    const mid = el("div", "vs");
-    mid.textContent = "VS";
-    top.appendChild(mid);
-    top.appendChild(fighterCard(d.rival, "rival", d.attacker === "rival", d.lastHit));
-    wrap.appendChild(top);
+    app.innerHTML = "";
+    app.appendChild(stage);
 
-    const center = el("div", "panel");
-    center.style.marginTop = "14px";
+    if (d.phase === "over") showResult(d);
+    d.lastHit = null;
+  }
 
+  function spriteHtml(f, side, lastHit) {
+    const hit = lastHit && lastHit.side === side;
+    const hurt = f.hp / f.maxHp < 0.35;
+    const down = f.hp <= 0 ? " down" : "";
+    const pop = hit
+      ? (lastHit.kind === "miss"
+          ? `<div class="dmg-pop miss" style="right:auto;left:50%;top:24px">MISS</div>`
+          : `<div class="dmg-pop" style="right:auto;left:50%;top:24px">-${lastHit.amount}${lastHit.kind === "counter" ? " <em>counter</em>" : ""}</div>`)
+      : "";
+    return `<div class="sprite-box ${side}${hit ? " hit" : ""}${down}">
+      ${pop}
+      <div class="sprite-shadow"></div>
+      ${M.avatarSVG(f.avatar, { size: side === "foe" ? 148 : 158, mood: hurt ? "hurt" : "normal" })}
+    </div>`;
+  }
+
+  function plateHtml(f, side) {
+    const hpPct = Math.max(0, f.hp / f.maxHp * 100);
+    const qiPct = Math.max(0, f.qi / f.maxQi * 100);
+    const stance = M.STANCES[f.stance] || M.STANCES.balanced;
+    const realm = side === "ally" && !M.engine.duel.breakthrough ? M.engine.realm().name : "";
+    const flowColor = f.lastSchool && M.CATS[f.lastSchool] ? M.CATS[f.lastSchool].color : "#56b8c9";
+    return `<div class="plate ${side}-plate">
+      <div class="plate-head"><span class="pname">${f.name}</span><span class="pstance">${stance.icon}</span></div>
+      ${realm ? `<div class="prealm">${realm}</div>` : ""}
+      <div class="pbar hp"><i style="width:${hpPct}%"></i></div>
+      <div class="pbar qi"><i style="width:${qiPct}%"></i></div>
+      <div class="pbar flow"><i style="width:${f.flow}%;background:${flowColor}"></i></div>
+      <div class="pnums">HP ${f.hp}/${f.maxHp} · Qi ${f.qi}/${f.maxQi} · Flow ${f.flow}</div>
+      <div class="statuses">${statusRow(f)}</div>
+    </div>`;
+  }
+
+  function buildMenu(menu, d) {
     if (d.phase === "choose" && d.attacker === "player") {
-      center.innerHTML = `
-        <div class="sub">Your turn to strike</div>
-        <div style="font-size:16px;font-weight:700;margin:4px 0 2px">Choose a technique to unleash.</div>
-        <div class="muted small">Qi empowers every art — spend it well.</div>`;
-      center.appendChild(techniqueGrid(d.player, id => M.engine.playerAttack(id), true));
+      menu.innerHTML = `<div class="menu-head"><span class="sub">Your turn · strike</span><span class="menu-hint">Qi scales every art</span></div>`;
+      menu.appendChild(techniqueGrid(d.player, id => M.engine.playerAttack(id), true));
     } else if (d.phase === "counter" && d.attacker === "rival") {
       const t = M.TECH[d.pending];
       const c = M.CATS[t.cat];
-      center.innerHTML = `
-        <div class="sub">Incoming technique — read it, then counter</div>
+      menu.innerHTML = `
         <div class="incoming">
-          <div class="mv" style="color:${c.color}">${c.icon} ${t.name}</div>
-          <div class="small muted" style="margin-top:4px">${catBadge(t.cat)} · power ${M.engine.techniqueView(d.pending).power}</div>
+          <div class="inc-top"><span class="sub">Incoming</span><span class="inc-timer"><span id="timerText">${M.engine.COUNTER_SECONDS}</span>s</span></div>
+          <div class="inc-name" style="color:${c.color}">${c.icon} ${t.name}</div>
+          <div class="inc-sub">${catBadge(t.cat)} · counter with ${counterHint(t.cat)}</div>
           <div class="timer"><i id="timerFill"></i></div>
-          <div class="small muted" style="margin-top:6px"><span id="timerText">${M.engine.COUNTER_SECONDS}</span>s to answer</div>
-        </div>
-        <div class="small muted">Counter it with ${counterHint(t.cat)}, or defend instead.</div>`;
+        </div>`;
 
       const actions = el("div", "defend-actions");
       const guard = el("button", "btn", `🛡 Guard · ${M.GUARD.cost} Qi`);
@@ -310,29 +374,22 @@ window.M = window.M || {};
       guard.title = `Take ${Math.round((1 - M.GUARD.mitigate) * 100)}% less damage`;
       guard.addEventListener("click", () => M.engine.playerDefend("guard"));
 
-      const dodgeChance = M.engine.dodgeChance(d.player, d.rival);
-      const dodge = el("button", "btn", `💨 Dodge · ${M.DODGE.cost} Qi · ${dodgeChance}%`);
+      const chance = M.engine.dodgeChance(d.player, d.rival);
+      const dodge = el("button", "btn", `💨 Dodge · ${chance}% · ${M.DODGE.cost} Qi`);
       dodge.disabled = d.player.qi < M.DODGE.cost;
-      dodge.title = "Evade entirely, but a failed dodge takes extra damage";
+      dodge.title = "Evade entirely; a failed dodge takes extra damage";
       dodge.addEventListener("click", () => M.engine.playerDefend("dodge"));
 
       actions.appendChild(guard);
       actions.appendChild(dodge);
-      center.appendChild(actions);
-      center.appendChild(techniqueGrid(d.player, id => M.engine.playerCounter(id), false));
+      menu.appendChild(actions);
+      menu.appendChild(techniqueGrid(d.player, id => M.engine.playerCounter(id), false));
       startTimer();
     } else if (d.phase === "counter") {
-      center.innerHTML = `<div class="muted">Your rival studies your move…</div>`;
-    } else if (d.phase === "resolve") {
-      center.innerHTML = `<div class="muted">Resolving…</div>`;
+      menu.innerHTML = `<div class="menu-wait">Your rival studies your move…</div>`;
+    } else {
+      menu.innerHTML = `<div class="menu-wait">…</div>`;
     }
-
-    wrap.appendChild(center);
-    wrap.appendChild(logBox(d));
-    app.appendChild(wrap);
-
-    if (d.phase === "over") showResult(d);
-    d.lastHit = null;
   }
 
   function counterHint(cat) {
@@ -521,7 +578,7 @@ window.M = window.M || {};
     }
     card.innerHTML = `
       <div class="result-seal">${win ? "勝" : "負"}</div>
-      <div class="sub">${d.breakthrough ? (win ? "Breakthrough" : "Tribulation") : (win ? "Victory" : "Defeat")}</div>
+      <div class="sub">${d.result === "forfeit" ? "Forfeit" : d.breakthrough ? (win ? "Breakthrough" : "Tribulation") : (win ? "Victory" : "Defeat")}</div>
       <div class="result-title" style="color:${win ? "var(--gold)" : "#e6897f"}">
         ${heading}
       </div>
@@ -612,6 +669,16 @@ window.M = window.M || {};
         <p>When a rival declares an art you see its school and have <b>${M.engine.COUNTER_SECONDS} seconds</b> to answer. Pick an art from the school that beats it: you take only <b>35% damage</b> and gain <b>+30 Flow</b>. Any other answer takes full damage.</p>
         <div class="ring">${ringHtml()}</div>
         <p class="small muted">Each school beats the next; the blade closes the ring on the sword.</p>
+      </section>
+      <section class="codex-section">
+        <h3>Guard, dodge and movement arts</h3>
+        <p>When a rival strikes you may answer with an art, or defend:</p>
+        <ul>
+          <li><b>🛡 Guard</b> — ${M.GUARD.cost} Qi, take <b>${Math.round((1 - M.GUARD.mitigate) * 100)}% less damage</b> and gain <b>+5 Flow</b>.</li>
+          <li><b>💨 Dodge</b> — ${M.DODGE.cost} Qi, evade completely on success (+10 Flow); a failed dodge takes <b>20% extra</b> damage.</li>
+        </ul>
+        <p>Dodge chance is <b>${M.DODGE.base}% + ${M.DODGE.defWeight}× your movement score − ${M.DODGE.atkWeight}× their movement score</b>, kept between ${M.DODGE.min}% and ${M.DODGE.max}%. Movement score grows with each movement art's <b>rank</b> (mastery earned in duels) and its tier. Answering with an attack art while defending still lets the strike land in full — only a true counter cuts it.</p>
+        <p class="small muted">Movement arts are passive: learn them through the draft and they never appear as attack buttons. Every strike that lands earns coins, winning pays a purse, and forfeiting costs 15% of your coins.</p>
       </section>
       <section class="codex-section">
         <h3>Flow and school ultimates</h3>

@@ -15,12 +15,15 @@ The server binds to `127.0.0.1` only. You can also open `murim/index.html` direc
 ## How a duel works
 
 1. **One side declares an art.** The defender sees its school and has **6 seconds** to answer.
-2. **Counter with the school that beats it** — Sword → Fist → Palm → Finger → Blade → Sword. A correct read takes only **35% damage** and grants **+30 Flow**. Any other answer takes full damage.
+2. **Counter with the school that beats it** — Sword → Fist → Palm → Finger → Blade → Sword. A correct read takes only **35% damage** and grants **+30 Flow**. Answering with an attack art that does not counter still lets the strike land in full — and deals nothing to the attacker.
 3. **Qi fuels everything.** Damage scales with remaining Qi (55–100%), and an art you cannot pay for fizzles. **Steady Breath** trades your turn for 22 Qi.
 4. **Support arts** (breathing, healing, guard, focus) can be used on your turn or as an answer to an incoming strike, where they reduce damage instead of countering.
 5. **Flow** charges from repeated schools (+28), school switches (+14) and counters (+30). At **100 Flow**, school ultimates appear above your techniques.
 6. **Stances** are chosen before each duel: Aggressive (+15% dealt, +10% taken), Balanced, Guarded (−15% taken, −10% dealt).
 7. Techniques gain **mastery ranks** with use (+6% power per rank, up to +3), saved permanently.
+8. **Defend instead of answering:** **Guard** (4 Qi) takes 55% less damage and grants +5 Flow; **Dodge** (3 Qi) rolls `12% + 8×your movement score − 5×their movement score`, clamped 5–65%. A clean dodge evades entirely and grants +10 Flow; a failed dodge takes 20% extra damage.
+9. **Movement arts** are passive drafts (Light Step, Swallow Skim, Cloud Step, Shadowless Stride). Their rank and tier feed the movement score, so better arts and mastery raise dodge chance against every rival — while a swift rival lowers it.
+10. **Coins** drop from every strike that lands, wins pay a purse, and forfeiting a duel costs 15% of your coins.
 
 ### School ultimates
 
