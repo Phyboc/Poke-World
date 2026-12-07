@@ -84,7 +84,7 @@ murim/
   styles.css      theme and layout
   server.js       tiny Bun static server (127.0.0.1:8791)
   js/data.js      schools, 50 techniques (incl. 5 ultimates and 4 movement arts), 10 rivals, sects, realms, palettes
-  js/avatar.js    procedural SVG portraits
+  js/avatar.js    procedural pixel sprites (56×64, 2-frame idle, palette swaps)
   js/engine.js    duel rules, flow, statuses, XP/realms, save/migrate, AI
   js/ui.js        home, stance picker, duel, results, codex, tutorial, avatar editor
   js/main.js      boot, tutorial trigger
@@ -94,7 +94,8 @@ murim/
 
 - No build, dependencies or network requests. Edit the files and reload.
 - To add a technique, append it to `M.TECH` in `js/data.js` with `power`, `cost`, `tier` and optional `effect` or support fields (`kind`, `recover`, `heal`, `guard`, `focus`, `cleanse`).
-- To add a rival, append to `M.RIVALS` with stats, techs, stance and an avatar preset.
+- To add a rival, append to `M.RIVALS` with stats, techs, stance and an avatar preset. Presets drive the shared 56×64 pixel sprite: skin, hair, robe, hair style, headband/hat, beard and scar.
+- Sprites are drawn to a canvas at runtime, outlined, packed as a two-frame sheet and cached per palette, so the avatar editor's colour and style choices remain instant palette swaps.
 - Balance was tuned with a headless simulation of the real engine across 80 full playthroughs; later rivals ramp from ~90% first-try wins down to the final boss at roughly one win in three.
 
 ## Content note

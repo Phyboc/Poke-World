@@ -75,7 +75,7 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .rival.next{border-color:var(--gold);box-shadow:0 0 0 1px rgba(217,178,92,.3),0 10px 24px rgba(0,0,0,.3)}
 .rival.locked{opacity:.55}
 .portrait{flex:0 0 auto;position:relative}
-.portrait svg{border-radius:12px;display:block}
+.portrait .pixel-sprite{border-radius:12px;display:block}
 .portrait-veil{
   width:92px;height:101px;border-radius:12px;display:grid;place-items:center;
   background:#0d1017;border:1px solid var(--line);color:#39415a;font-size:26px;font-weight:800;
@@ -95,7 +95,7 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .fighter{border:1px solid var(--line);border-radius:14px;padding:14px;background:#151a26}
 .fighter.active{border-color:var(--gold);box-shadow:0 0 0 1px rgba(217,178,92,.28)}
 .fhead{display:flex;gap:11px;align-items:center;margin-bottom:12px}
-.small-portrait svg{border-radius:10px;display:block}
+.small-portrait .pixel-sprite{border-radius:10px;display:block}
 .fmeta{flex:1;min-width:0}
 .fname{font-weight:800;letter-spacing:.03em}
 .fsub{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
@@ -192,11 +192,13 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .unit.foe{top:16px}
 .unit.ally{bottom:12px;align-items:flex-end}
 .sprite-box{position:relative;width:172px;height:182px;display:flex;align-items:flex-end;justify-content:center}
-.sprite-box svg{position:relative;z-index:1;animation:spriteIdle 3.4s ease-in-out infinite;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5))}
+.pixel-sprite{display:inline-block;background-repeat:no-repeat;background-size:200% 100%;background-position:0 0;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor;animation:pixelIdle 1.1s steps(1,end) infinite;vertical-align:top}
+@keyframes pixelIdle{0%,49%{background-position:0 0}50%,100%{background-position:100% 0}}
+.sprite-box .pixel-sprite{position:relative;z-index:1;animation:pixelIdle 1.1s steps(1,end) infinite,spriteIdle 3.4s ease-in-out infinite;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5))}
 .sprite-box.ally svg{animation-delay:.6s}
 .sprite-shadow{position:absolute;bottom:4px;width:112px;height:20px;border-radius:50%;background:rgba(0,0,0,.5);filter:blur(3px)}
-.sprite-box.hit svg{animation:hitJolt .42s ease}
-.sprite-box.down svg{animation:none;filter:grayscale(.7) brightness(.55) drop-shadow(0 8px 10px rgba(0,0,0,.5));transform:rotate(-9deg)}
+.sprite-box.hit .pixel-sprite{animation:hitJolt .42s ease}
+.sprite-box.down .pixel-sprite{animation:none;filter:grayscale(.7) brightness(.55) drop-shadow(0 8px 10px rgba(0,0,0,.5));transform:rotate(-9deg)}
 @keyframes spriteIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @keyframes hitJolt{0%{transform:translateX(0)}20%{transform:translateX(12px) rotate(3deg);filter:brightness(1.9)}55%{transform:translateX(-7px)}100%{transform:translateX(0)}}
 .plate{width:252px;background:linear-gradient(180deg,rgba(16,20,30,.94),rgba(10,13,20,.94));border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:9px 11px;box-shadow:0 10px 26px rgba(0,0,0,.4)}
@@ -242,7 +244,7 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
   .pname{font-size:12px}
   .pnums{font-size:9.5px}
   .sprite-box{width:112px;height:142px}
-  .sprite-box svg{width:112px;height:auto}
+  .sprite-box .pixel-sprite{width:112px !important;height:128px !important}
   .sprite-shadow{width:78px;height:14px}
   .battle-hud{grid-template-columns:1fr}
   .hud-log{height:130px}
