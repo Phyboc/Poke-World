@@ -213,6 +213,16 @@ M.TOKEN = {
   dropChance: 0.05
 };
 
+/* Face — reputation earned in the martial forest. */
+M.FACE = { max: 100, winBase: 6, winPerStage: 2, loss: 3, forfeit: 6, breakthrough: 10 };
+M.FACE_RANKS = [
+  { at: 0,  name: "Unknown",       discount: 0,  purse: 0 },
+  { at: 20, name: "Noticed",       discount: 5,  purse: 0 },
+  { at: 40, name: "Respected",     discount: 10, purse: 5 },
+  { at: 65, name: "Renowned",      discount: 15, purse: 10 },
+  { at: 85, name: "Living Legend", discount: 25, purse: 20 }
+];
+
 /* Manuals: a peddler's rotating stock of scarce techniques bought with coins. */
 M.MANUAL = { slots: 3, basePrice: 26, tierPrice: 22, moveExtra: 10 };
 

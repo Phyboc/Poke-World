@@ -139,6 +139,9 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .move-name{font-weight:700}
 .move-tier{color:var(--muted);font-size:11px}
 .move-rank{color:var(--gold);font-size:11px;letter-spacing:.04em}
+.face-card{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+.face-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.face-bar{height:9px;margin:8px 0 6px}
 .shop-card{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
 .shop-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .shop-list{margin-top:10px;display:grid;gap:8px}

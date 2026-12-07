@@ -22,6 +22,7 @@ window.M = window.M || {};
       realmLevel: 0,
       xp: 0,
       coins: 40,
+      face: 0,
       manuals: [],
       shopCycle: -1,
       shopIds: [],
@@ -52,6 +53,7 @@ window.M = window.M || {};
     else out.realmLevel = clampLevel(((Number.isFinite(raw.unlocked) ? raw.unlocked : 1) - 1) * 1.5);
     if (Number.isFinite(raw.xp)) out.xp = Math.max(0, raw.xp);
     if (Number.isFinite(raw.coins)) out.coins = Math.max(0, Math.floor(raw.coins));
+    if (Number.isFinite(raw.face)) out.face = Math.max(0, Math.min(M.FACE.max, Math.floor(raw.face)));
     if (Array.isArray(raw.manuals)) out.manuals = raw.manuals.filter(id => M.TECH[id]);
     if (Number.isFinite(raw.shopCycle)) out.shopCycle = raw.shopCycle;
     if (Array.isArray(raw.shopIds)) out.shopIds = raw.shopIds.filter(id => M.TECH[id]);
@@ -169,6 +171,22 @@ window.M = window.M || {};
   engine.realm = function () {
     return M.realmAt(engine.save.realmLevel);
   };
+
+  engine.faceRank = function (value) {
+    const f = value == null ? (engine.save.face || 0) : value;
+    let rank = M.FACE_RANKS[0];
+    for (const r of M.FACE_RANKS) if (f >= r.at) rank = r;
+    return rank;
+  };
+
+  function addFace(n) {
+    const s = engine.save;
+    const before = engine.faceRank().name;
+    s.face = Math.max(0, Math.min(M.FACE.max, (s.face || 0) + n));
+    if (n > 0 && engine.faceRank().name !== before) {
+      engine.notify(`Your name carries weight — ${engine.faceRank().name}.`);
+    }
+  }
 
   engine.playerStats = function () {
     const r = engine.realm();
@@ -701,10 +719,13 @@ window.M = window.M || {};
     d.result = result;
     d.phase = "over";
 
+    const faceBefore = engine.save.face || 0;
+
     if (result === "forfeit") {
       const penalty = Math.round((engine.save.coins || 0) * 0.15);
       engine.save.coins = Math.max(0, (engine.save.coins || 0) - penalty);
       d.penalty = penalty;
+      addFace(-M.FACE.forfeit);
     }
 
     if (d.breakthrough) {
@@ -714,11 +735,14 @@ window.M = window.M || {};
         engine.save.majorFails = 0;
         engine.save.breakthroughs++;
         engine.save.coins = (engine.save.coins || 0) + 30;
+        addFace(M.FACE.breakthrough);
         d.newRealm = M.realmAt(engine.save.realmLevel).name;
       } else {
         engine.save.losses++;
         engine.save.majorFails = (engine.save.majorFails || 0) + 1;
+        if (result !== "forfeit") addFace(-4);
       }
+      d.faceGain = (engine.save.face || 0) - faceBefore;
       engine.persist();
       engine.onChange();
       return;
@@ -731,15 +755,18 @@ window.M = window.M || {};
       }
       d.choices = draftChoices(2);
       engine.addXp(80 + d.rivalIndex * 30);
-      engine.save.coins = (engine.save.coins || 0) + 20 + d.rivalIndex * 5;
+      const purse = 20 + d.rivalIndex * 5;
+      engine.save.coins = (engine.save.coins || 0) + Math.round(purse * (1 + (engine.faceRank().purse || 0) / 100));
+      addFace(M.FACE.winBase + d.rivalIndex * M.FACE.winPerStage);
       if (Math.random() < M.TOKEN.dropChance) {
         engine.save.tokens = (engine.save.tokens || 0) + 1;
         engine.notify(`${M.TOKEN.name} obtained — it can bypass a major breakthrough.`);
       }
     } else {
       engine.save.losses++;
-      if (result !== "forfeit") engine.addXp(10);
+      if (result !== "forfeit") { engine.addXp(10); addFace(-M.FACE.loss); }
     }
+    d.faceGain = (engine.save.face || 0) - faceBefore;
     engine.persist();
     engine.onChange();
   }
@@ -770,6 +797,7 @@ window.M = window.M || {};
     const tier = t.tier || 1;
     let price = M.MANUAL.basePrice + (tier - 1) * M.MANUAL.tierPrice;
     if (t.kind === "move") price += M.MANUAL.moveExtra;
+    price = Math.round(price * (1 - (engine.faceRank().discount || 0) / 100));
     return price;
   }
 

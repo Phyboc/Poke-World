@@ -36,6 +36,7 @@ window.M = window.M || {};
       <div class="chip">Losses<b>${s.losses}</b></div>
       <div class="chip">Techniques<b>${s.learned.length}</b></div>
       <div class="chip">Coins<b>${s.coins || 0}</b></div>
+      <div class="chip">Face<b>${s.face || 0} · ${M.engine.faceRank().name}</b></div>
       <div class="chip">Trial<b>${Math.min(s.unlocked, M.RIVALS.length)} / ${M.RIVALS.length}</b></div>
     `;
   }
@@ -125,6 +126,16 @@ window.M = window.M || {};
         <div class="small muted">Dodge is offered whenever a rival strikes; the chance rises with each art's rank and tier, and falls against swift opponents.</div>`;
       panel.appendChild(mv);
     }
+
+    const face = s.face || 0;
+    const faceRank = M.engine.faceRank();
+    const nextRank = M.FACE_RANKS.find(r => r.at > face);
+    const faceCard = el("div", "face-card");
+    faceCard.innerHTML = `
+      <div class="face-head"><span class="sub">Face · ${faceRank.name}</span><span class="small muted">${face} / ${M.FACE.max}</span></div>
+      <div class="pbar flow face-bar"><i style="width:${face}%;background:linear-gradient(90deg,#c9a24a,#f2d98c)"></i></div>
+      <div class="small muted">${faceRank.discount}% manual discount · +${faceRank.purse}% duel purse${nextRank ? ` · next rank at ${nextRank.at}` : " · the forest knows your name"}</div>`;
+    panel.appendChild(faceCard);
 
     const offers = M.engine.manualOffers();
     const shop = el("div", "shop-card");
@@ -607,6 +618,7 @@ window.M = window.M || {};
       </div>
       <div class="muted" style="line-height:1.6">
         ${body}
+        ${d.faceGain ? `<div class="small" style="margin-top:6px;color:${d.faceGain > 0 ? "var(--gold)" : "#e6897f"}">Face ${d.faceGain > 0 ? "+" : ""}${d.faceGain}</div>` : ""}
       </div>
     `;
 
