@@ -531,4 +531,109 @@ window.M = window.M || {};
     overlay.appendChild(card);
     root.appendChild(overlay);
   }
+
+  /* ---------- codex & tutorial ---------- */
+  function modal(title, bodyHtml) {
+    const root = $("#overlayRoot");
+    root.innerHTML = "";
+    const overlay = el("div", "overlay");
+    const card = el("div", "panel codex");
+    card.innerHTML = `
+      <div class="codex-head">
+        <div class="sub">${title}</div>
+        <button class="btn ghost" id="codexClose">Close</button>
+      </div>
+      <div class="codex-body">${bodyHtml}</div>
+    `;
+    overlay.appendChild(card);
+    root.appendChild(overlay);
+    overlay.addEventListener("click", e => { if (e.target === overlay) root.innerHTML = ""; });
+    card.querySelector("#codexClose").addEventListener("click", () => { root.innerHTML = ""; });
+    return card;
+  }
+
+  function ringHtml() {
+    const order = ["sword", "fist", "palm", "finger", "blade"];
+    let html = "";
+    order.forEach((c, i) => {
+      if (i) html += '<span class="ring-arrow">→</span>';
+      const cat = M.CATS[c];
+      html += `<span class="ring-chip" style="border-color:${cat.color};color:${cat.color}">${cat.icon} ${cat.name}</span>`;
+    });
+    html += '<span class="ring-arrow">→</span>';
+    html += `<span class="ring-chip" style="border-color:${M.CATS.sword.color};color:${M.CATS.sword.color}">⚔ Sword</span>`;
+    return html;
+  }
+
+  ui.openCodex = function () {
+    const realm = M.engine.realm();
+    const next = M.engine.nextRealm();
+    const ults = Object.keys(M.ULT_BY_CAT).map(cat => {
+      const t = M.TECH[M.ULT_BY_CAT[cat]];
+      const c = M.CATS[cat];
+      return `<tr><td style="color:${c.color}">${c.icon} ${c.name}</td><td>${t.name}</td><td>${t.power}</td><td>${t.cost} Qi</td></tr>`;
+    }).join("");
+    const body = `
+      <section class="codex-section">
+        <h3>The counter ring</h3>
+        <p>When a rival declares an art you see its school and have <b>${M.engine.COUNTER_SECONDS} seconds</b> to answer. Pick an art from the school that beats it: you take only <b>35% damage</b> and gain <b>+30 Flow</b>. Any other answer takes full damage.</p>
+        <div class="ring">${ringHtml()}</div>
+        <p class="small muted">Each school beats the next; the blade closes the ring on the sword.</p>
+      </section>
+      <section class="codex-section">
+        <h3>Flow and school ultimates</h3>
+        <ul>
+          <li>Attack with the <b>same school</b> as your last attack: <b>+28 Flow</b>. Switch schools: <b>+14</b>.</li>
+          <li><b>Counter</b> an incoming art: <b>+30 Flow</b>, tagged with the counter's school — counter then attack that same school for <b>+58</b>.</li>
+          <li>At <b>100 Flow</b> your school ultimates appear above your techniques. They cost Qi, hit far harder, and a counter only cuts them to 60%.</li>
+        </ul>
+        <table class="ult-table">
+          <thead><tr><th>School</th><th>Ultimate</th><th>Power</th><th>Cost</th></tr></thead>
+          <tbody>${ults}</tbody>
+        </table>
+      </section>
+      <section class="codex-section">
+        <h3>Cultivation realms</h3>
+        <p>Winning duels grants <b>XP</b>. A full XP bar opens the next <b>minor stage</b> (Early → Middle → Late). At <b>Late</b> the bar stops at a <b>major gate</b>: finish every minor stage, then defeat your <b>Inner Demon</b> in a tribulation duel to enter the next major realm.</p>
+        <p>Every failed tribulation grants stacking <b>insight</b> — the demon returns 8% weaker and you deal 10% more damage per attempt. A rare <b>${M.TOKEN.name}</b> (5% drop from a stage win) bypasses a major gate outright.</p>
+        <p class="small muted">Now: <b>${realm.name}</b>${next ? ` · next ${next.name}` : " · peak of the mortal path"}.</p>
+      </section>
+      <section class="codex-section">
+        <h3>Qi and stances</h3>
+        <p>Every art costs <b>Qi</b>, and damage scales with your remaining Qi (55–100%). Low Qi makes even great arts fizzle. <b>Steady Breath</b> restores 22 Qi instead of attacking. Before each duel choose <b>Aggressive</b> (+15% damage dealt, +10% taken), <b>Balanced</b>, or <b>Guarded</b> (−15% taken, −10% dealt).</p>
+      </section>
+    `;
+    modal("Codex · How the martial forest works", body);
+  };
+
+  ui.openTutorial = function () {
+    const body = `
+      <section class="codex-section tut-step">
+        <h3>1 · Read the move, then counter it</h3>
+        <p>A rival strikes and you see its school. Answer with the school that beats it within <b>${M.engine.COUNTER_SECONDS} seconds</b> — that cuts the damage to 35% and charges your Flow.</p>
+        <div class="ring">${ringHtml()}</div>
+      </section>
+      <section class="codex-section tut-step">
+        <h3>2 · Build Flow, unleash your school</h3>
+        <p>Repeat the same school (+28), counter (+30), and at <b>100 Flow</b> your school's ultimate appears. Ultimates cost Qi but hit far harder than anything you know.</p>
+      </section>
+      <section class="codex-section tut-step">
+        <h3>3 · Cultivate, then break through</h3>
+        <p>Duels grant <b>XP</b>. Fill the bar to advance a <b>minor stage</b>. At <b>Late</b>, a <b>major gate</b> opens: defeat your <b>Inner Demon</b> to enter the next realm. Failed attempts grant insight, and a rare <b>${M.TOKEN.name}</b> can skip a gate.</p>
+      </section>
+      <section class="codex-section tut-step">
+        <h3>4 · Spend Qi wisely</h3>
+        <p>Damage scales with remaining Qi, so a drained fighter hits softly. <b>Steady Breath</b> trades a turn for 22 Qi, and support arts (healing, guard, focus) can answer an incoming strike.</p>
+      </section>
+      <div class="tut-actions">
+        <button class="btn" id="tutCodex">Open full Codex</button>
+        <button class="btn primary" id="tutDone">Enter the martial forest</button>
+      </div>
+    `;
+    const card = modal("First duel · a short lesson", body);
+    const close = () => { M.engine.markTutorialSeen(); $("#overlayRoot").innerHTML = ""; };
+    card.querySelector("#tutDone").addEventListener("click", close);
+    card.querySelector("#tutCodex").addEventListener("click", () => { M.engine.markTutorialSeen(); ui.openCodex(); });
+    card.querySelector("#codexClose").addEventListener("click", () => M.engine.markTutorialSeen());
+  };
 })();
