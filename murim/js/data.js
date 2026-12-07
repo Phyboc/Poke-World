@@ -213,6 +213,9 @@ M.TOKEN = {
   dropChance: 0.05
 };
 
+/* Manuals: a peddler's rotating stock of scarce techniques bought with coins. */
+M.MANUAL = { slots: 3, basePrice: 26, tierPrice: 22, moveExtra: 10 };
+
 M.AVATAR_COLORS = {
   skin: ["#f0c9a5", "#e2b98f", "#d2a17c", "#c99570", "#b98a66", "#a8794f"],
   hair: ["#101010", "#231c18", "#3a2c22", "#4a1212", "#2a1f33", "#8a8a8a", "#e8e3d6"],

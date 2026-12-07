@@ -22,6 +22,9 @@ window.M = window.M || {};
       realmLevel: 0,
       xp: 0,
       coins: 40,
+      manuals: [],
+      shopCycle: -1,
+      shopIds: [],
       majorFails: 0,
       tokens: 0,
       tutorialSeen: false,
@@ -49,6 +52,9 @@ window.M = window.M || {};
     else out.realmLevel = clampLevel(((Number.isFinite(raw.unlocked) ? raw.unlocked : 1) - 1) * 1.5);
     if (Number.isFinite(raw.xp)) out.xp = Math.max(0, raw.xp);
     if (Number.isFinite(raw.coins)) out.coins = Math.max(0, Math.floor(raw.coins));
+    if (Array.isArray(raw.manuals)) out.manuals = raw.manuals.filter(id => M.TECH[id]);
+    if (Number.isFinite(raw.shopCycle)) out.shopCycle = raw.shopCycle;
+    if (Array.isArray(raw.shopIds)) out.shopIds = raw.shopIds.filter(id => M.TECH[id]);
     if (Number.isFinite(raw.majorFails)) out.majorFails = Math.max(0, raw.majorFails);
     if (Number.isFinite(raw.tokens)) out.tokens = Math.max(0, Math.floor(raw.tokens));
     if (raw.tutorialSeen === true) out.tutorialSeen = true;
@@ -745,6 +751,59 @@ window.M = window.M || {};
     d.chosen = id;
     engine.persist();
     engine.onChange();
+  };
+
+  /* ---------- manuals and the peddler ---------- */
+  function seededShuffle(list, seed) {
+    const arr = list.slice();
+    let x = (seed | 0) || 1;
+    for (let i = arr.length - 1; i > 0; i--) {
+      x = (x * 1103515245 + 12345) & 0x7fffffff;
+      const j = x % (i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function manualPrice(id) {
+    const t = M.TECH[id];
+    const tier = t.tier || 1;
+    let price = M.MANUAL.basePrice + (tier - 1) * M.MANUAL.tierPrice;
+    if (t.kind === "move") price += M.MANUAL.moveExtra;
+    return price;
+  }
+
+  /* Stock is deterministic per victory count, so it only turns over after you win. */
+  engine.manualOffers = function () {
+    const s = engine.save;
+    if (s.shopCycle !== s.wins) {
+      const cap = Math.min(3, Math.floor((s.unlocked - 1) / 3) + 1);
+      const pool = Object.keys(M.TECH).filter(id => {
+        const t = M.TECH[id];
+        return !t.ult && !s.learned.includes(id) && !(s.manuals || []).includes(id) && (t.tier || 1) <= cap;
+      });
+      const seed = (s.wins + 1) * 97 + s.realmLevel * 13 + (s.manuals || []).length * 7;
+      s.shopCycle = s.wins;
+      s.shopIds = seededShuffle(pool, seed).slice(0, M.MANUAL.slots);
+      engine.persist();
+    }
+    return s.shopIds
+      .filter(id => !s.learned.includes(id) && !(s.manuals || []).includes(id))
+      .map(id => ({ id, price: manualPrice(id) }));
+  };
+
+  engine.buyManual = function (id) {
+    const s = engine.save;
+    const offer = engine.manualOffers().find(o => o.id === id);
+    if (!offer) return { ok: false, msg: "That manual is no longer on the mat." };
+    if ((s.coins || 0) < offer.price) return { ok: false, msg: `You need ${offer.price - (s.coins || 0)} more coins.` };
+    s.coins -= offer.price;
+    s.manuals = s.manuals || [];
+    s.manuals.push(id);
+    if (!s.learned.includes(id)) s.learned.push(id);
+    engine.persist();
+    engine.onChange();
+    return { ok: true, name: M.TECH[id].name, price: offer.price };
   };
 
   /* ---------- save transfer ---------- */

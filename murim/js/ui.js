@@ -126,6 +126,29 @@ window.M = window.M || {};
       panel.appendChild(mv);
     }
 
+    const offers = M.engine.manualOffers();
+    const shop = el("div", "shop-card");
+    shop.innerHTML = `
+      <div class="shop-head"><span class="sub">Wandering peddler · manuals</span><span class="small muted">Coins ${s.coins || 0}</span></div>
+      <div class="small muted">Scarce copies of arts the draft may never offer you. Stock changes after every victory.</div>
+      <div class="shop-list">
+        ${offers.map(o => {
+          const t = M.TECH[o.id];
+          const c = M.CATS[t.cat];
+          const kind = t.kind === "move" ? "movement art" : t.kind && t.kind !== "attack" ? t.kind : `${t.power} pwr`;
+          return `<div class="shop-row">
+            <div class="shop-meta"><div class="shop-name" style="color:${c.color}">${c.icon} ${t.name}</div>
+            <div class="small muted">tier ${t.tier || 1} · ${kind}</div></div>
+            <button class="btn" data-buy="${o.id}" ${(s.coins || 0) < o.price ? "disabled" : ""}>${o.price} coins</button>
+          </div>`;
+        }).join("") || `<div class="small muted">The peddler's mat is bare — every art within reach is already yours.</div>`}
+      </div>`;
+    shop.querySelectorAll("[data-buy]").forEach(b => b.addEventListener("click", () => {
+      const res = M.engine.buyManual(b.dataset.buy);
+      toast(res.ok ? `Learned ${res.name}.` : (res.msg || "Not enough coins."));
+    }));
+    panel.appendChild(shop);
+
     const list = el("div", "rivals");
     M.RIVALS.forEach((r, i) => {
       const unlocked = i < s.unlocked;
