@@ -35,6 +35,7 @@ window.M = window.M || {};
       <div class="chip">Wins<b>${s.wins}</b></div>
       <div class="chip">Losses<b>${s.losses}</b></div>
       <div class="chip">Techniques<b>${s.learned.length}</b></div>
+      <div class="chip">Coins<b>${s.coins || 0}</b></div>
       <div class="chip">Trial<b>${Math.min(s.unlocked, M.RIVALS.length)} / ${M.RIVALS.length}</b></div>
     `;
   }
@@ -265,6 +266,14 @@ window.M = window.M || {};
     const d = M.engine.duel;
     const wrap = el("div");
 
+    const tools = el("div", "duel-tools");
+    const forfeit = el("button", "btn ghost", "Forfeit");
+    forfeit.addEventListener("click", () => {
+      if (confirm("Forfeit this duel? You lose 15% of your coins.")) M.engine.forfeit();
+    });
+    tools.appendChild(forfeit);
+    wrap.appendChild(tools);
+
     const top = el("div", "row duel-top");
     top.appendChild(fighterCard(d.player, "player", d.attacker === "player", d.lastHit));
     const mid = el("div", "vs");
@@ -293,7 +302,23 @@ window.M = window.M || {};
           <div class="timer"><i id="timerFill"></i></div>
           <div class="small muted" style="margin-top:6px"><span id="timerText">${M.engine.COUNTER_SECONDS}</span>s to answer</div>
         </div>
-        <div class="small muted">Counter it with ${counterHint(t.cat)}</div>`;
+        <div class="small muted">Counter it with ${counterHint(t.cat)}, or defend instead.</div>`;
+
+      const actions = el("div", "defend-actions");
+      const guard = el("button", "btn", `🛡 Guard · ${M.GUARD.cost} Qi`);
+      guard.disabled = d.player.qi < M.GUARD.cost;
+      guard.title = `Take ${Math.round((1 - M.GUARD.mitigate) * 100)}% less damage`;
+      guard.addEventListener("click", () => M.engine.playerDefend("guard"));
+
+      const dodgeChance = M.engine.dodgeChance(d.player, d.rival);
+      const dodge = el("button", "btn", `💨 Dodge · ${M.DODGE.cost} Qi · ${dodgeChance}%`);
+      dodge.disabled = d.player.qi < M.DODGE.cost;
+      dodge.title = "Evade entirely, but a failed dodge takes extra damage";
+      dodge.addEventListener("click", () => M.engine.playerDefend("dodge"));
+
+      actions.appendChild(guard);
+      actions.appendChild(dodge);
+      center.appendChild(actions);
       center.appendChild(techniqueGrid(d.player, id => M.engine.playerCounter(id), false));
       startTimer();
     } else if (d.phase === "counter") {
@@ -337,8 +362,10 @@ window.M = window.M || {};
     const hpPct = Math.max(0, f.hp / f.maxHp * 100);
     const qiPct = Math.max(0, f.qi / f.maxQi * 100);
     const stance = M.STANCES[f.stance] || M.STANCES.balanced;
-    const pop = hit
-      ? `<div class="dmg-pop ${lastHit.kind}">-${lastHit.amount}${lastHit.kind === "counter" ? " <em>counter</em>" : ""}</div>`
+          const pop = hit
+      ? (lastHit.kind === "miss"
+          ? `<div class="dmg-pop miss">MISS</div>`
+          : `<div class="dmg-pop ${lastHit.kind}">-${lastHit.amount}${lastHit.kind === "counter" ? " <em>counter</em>" : ""}</div>`)
       : "";
     card.innerHTML = `
       ${pop}
@@ -387,6 +414,7 @@ window.M = window.M || {};
     }
 
     fighter.techs.forEach(id => {
+      if (M.TECH[id].kind === "move") return;
       const v = M.engine.techniqueView(id);
       const support = v.kind !== "attack";
       const c = M.CATS[v.cat];
@@ -481,10 +509,15 @@ window.M = window.M || {};
       ? `You bested <b>${d.rival.name}</b>. The martial forest takes note.`
       : `<b>${d.rival.name}</b> proved the stronger this day. Your path continues.`;
     if(d.breakthrough){
-      heading = win ? "Realm Advanced" : "The Tribulation Endures";
+      heading = win ? "Realm Advanced" : (d.result === "forfeit" ? "You Yield" : "The Tribulation Endures");
       body = win
         ? `Your meridians open. You now stand in the <b>${d.newRealm}</b> realm.`
-        : `The inner demon breaks your guard. Your foundation holds — face the tribulation again when ready.`;
+        : d.result === "forfeit"
+          ? `You withdraw from the tribulation. The demon remembers, and <b>${d.penalty || 0} coins</b> are forfeit.`
+          : `The inner demon breaks your guard. Your foundation holds — face the tribulation again when ready.`;
+    } else if(d.result === "forfeit"){
+      heading = "You Yield";
+      body = `You leave the field. The martial forest remembers, and <b>${d.penalty || 0} coins</b> are forfeit.`;
     }
     card.innerHTML = `
       <div class="result-seal">${win ? "勝" : "負"}</div>

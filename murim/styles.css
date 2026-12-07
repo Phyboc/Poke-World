@@ -130,6 +130,9 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .dmg-pop em{font-size:10px;font-style:normal;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);display:block;text-align:right}
 .dmg-pop.counter{color:#9fe8c9}
 .dmg-pop.fizzle{color:#8a93a8;font-size:18px}
+.dmg-pop.miss{color:#b8c4d8;font-size:20px;letter-spacing:.12em}
+.defend-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.duel-tools{display:flex;justify-content:flex-end;margin-bottom:6px}
 @keyframes floatUp{0%{opacity:0;transform:translateY(8px) scale(.8)}25%{opacity:1;transform:translateY(-2px) scale(1.08)}100%{opacity:0;transform:translateY(-30px) scale(1)}}
 .stance-card{max-width:520px;width:100%}
 .stance-head{display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap}

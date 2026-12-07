@@ -21,6 +21,7 @@ window.M = window.M || {};
       unlocked: 1,
       realmLevel: 0,
       xp: 0,
+      coins: 40,
       majorFails: 0,
       tokens: 0,
       tutorialSeen: false,
@@ -47,6 +48,7 @@ window.M = window.M || {};
     else if (Number.isFinite(raw.realm)) out.realmLevel = clampLevel(Math.round(raw.realm * 1.5));
     else out.realmLevel = clampLevel(((Number.isFinite(raw.unlocked) ? raw.unlocked : 1) - 1) * 1.5);
     if (Number.isFinite(raw.xp)) out.xp = Math.max(0, raw.xp);
+    if (Number.isFinite(raw.coins)) out.coins = Math.max(0, Math.floor(raw.coins));
     if (Number.isFinite(raw.majorFails)) out.majorFails = Math.max(0, raw.majorFails);
     if (Number.isFinite(raw.tokens)) out.tokens = Math.max(0, Math.floor(raw.tokens));
     if (raw.tutorialSeen === true) out.tutorialSeen = true;
@@ -217,6 +219,62 @@ window.M = window.M || {};
   engine.markTutorialSeen = function () {
     engine.save.tutorialSeen = true;
     engine.persist();
+  };
+
+  /* ---------- movement, dodge and guard ---------- */
+  function rankOfTech(id) { return rankOf(id); }
+
+  function moveScoreOf(f) {
+    const isPlayer = engine.duel && f === engine.duel.player;
+    let score = 0;
+    for (const id of f.techs) {
+      const t = M.TECH[id];
+      if (!t || t.kind !== "move") continue;
+      const rank = isPlayer ? rankOfTech(id) : Math.max(0, (t.tier || 1) - 1);
+      score += (0.5 + 0.25 * rank) * (1 + 0.35 * ((t.tier || 1) - 1));
+    }
+    return score;
+  }
+
+  /* Both sides' movement mastery shape the roll. */
+  engine.dodgeChance = function (defender, attacker) {
+    const ds = moveScoreOf(defender);
+    const as = moveScoreOf(attacker);
+    const raw = M.DODGE.base + M.DODGE.defWeight * ds - M.DODGE.atkWeight * as;
+    return Math.max(M.DODGE.min, Math.min(M.DODGE.max, Math.round(raw)));
+  };
+
+  engine.moveArts = function (f) {
+    return f.techs.filter(id => M.TECH[id] && M.TECH[id].kind === "move");
+  };
+
+  function bestMoveArt(f) {
+    let best = null;
+    let tier = 0;
+    for (const id of f.techs) {
+      const t = M.TECH[id];
+      if (t && t.kind === "move" && (t.tier || 1) >= tier) { best = id; tier = t.tier || 1; }
+    }
+    return best;
+  }
+
+  engine.playerDefend = function (action) {
+    const d = engine.duel;
+    if (!d || d.phase !== "counter" || d.attacker !== "rival") return;
+    if (action === "guard") {
+      if (d.player.qi < M.GUARD.cost) return;
+      resolve("__guard");
+    } else if (action === "dodge") {
+      if (d.player.qi < M.DODGE.cost) return;
+      resolve("__dodge");
+    }
+  };
+
+  engine.forfeit = function () {
+    const d = engine.duel;
+    if (!d || d.phase === "over") return;
+    d.forfeited = true;
+    finish("forfeit");
   };
 
   /* ---------- duel ---------- */
@@ -403,6 +461,16 @@ window.M = window.M || {};
     const atk = M.TECH[atkId];
     const r = d.rival;
 
+    /* movement and guard are always on the table for the rival too */
+    if (moveScoreOf(r) > 0 && r.qi >= M.DODGE.cost && Math.random() < 0.3) {
+      resolve("__dodge");
+      return;
+    }
+    if (r.qi >= M.GUARD.cost && Math.random() < 0.12) {
+      resolve("__guard");
+      return;
+    }
+
     const counters = r.techs.filter(id => {
       const t = M.TECH[id];
       return !isSupport(t) && M.BEATS[t.cat] === atk.cat && t.cost <= r.qi;
@@ -427,9 +495,43 @@ window.M = window.M || {};
     d.phase = "resolve";
     d.lastHit = null;
 
-    let defTech = defId && defId !== "__breath" ? M.TECH[defId] : null;
+    let defTech = defId && defId !== "__breath" && defId !== "__guard" && defId !== "__dodge" ? M.TECH[defId] : null;
     let countered = false;
     let mitigate = 1;
+    let special = null;
+
+    if (defId === "__guard" && defender.qi >= M.GUARD.cost) {
+      defender.qi -= M.GUARD.cost;
+      mitigate = M.GUARD.mitigate;
+      special = "guard";
+      defender.flow = Math.min(100, defender.flow + 5);
+    } else if (defId === "__dodge") {
+      const chance = engine.dodgeChance(defender, attacker);
+      const art = bestMoveArt(defender);
+      if (defender === d.player && art) bumpMastery(art);
+      if (defender.qi >= M.DODGE.cost) defender.qi -= M.DODGE.cost;
+
+      if (Math.random() * 100 < chance) {
+        if (attacker.qi >= atkTech.cost) attacker.qi -= atkTech.cost;
+        else attacker.qi = 0;
+        defender.flow = Math.min(100, defender.flow + 10);
+        if (attacker === d.player) bumpMastery(atkId);
+        const acD = M.CATS[atkTech.cat];
+        const youA = attacker === d.player;
+        const youD = defender === d.player;
+        log(`<b>${attacker.name}</b> ${youA ? "strike" : "strikes"} with <span style="color:${acD.color}">${acD.icon} ${atkTech.name}</span> — <b>${defender.name}</b> ${youD ? "slip" : "slips"} aside (${chance}% dodge). The strike misses!`, "good");
+        d.lastHit = { side: defender === d.player ? "player" : "rival", amount: 0, kind: "miss" };
+        tickStatuses();
+        if (defender.hp <= 0 || attacker.hp <= 0) {
+          finish(defender.hp <= 0 ? (defender === d.player ? "loss" : "win") : (attacker === d.player ? "loss" : "win"));
+          return;
+        }
+        endTurn();
+        return;
+      }
+      mitigate = 1.2;
+      special = "dodgefail";
+    }
 
     if (defTech) {
       if (defender.qi >= defTech.cost) {
@@ -473,6 +575,9 @@ window.M = window.M || {};
 
     defender.hp = Math.max(0, defender.hp - dmg);
     defender.qi = Math.min(defender.maxQi, defender.qi + 6);
+    if (attacker === d.player && !fizzle) {
+      engine.save.coins = (engine.save.coins || 0) + Math.max(1, Math.round(dmg / 5));
+    }
     d.lastHit = {
       side: defender === d.player ? "player" : "rival",
       amount: dmg,
@@ -507,6 +612,10 @@ window.M = window.M || {};
     let line = `<b>${attacker.name}</b> ${youAtk ? "strike" : "strikes"} with <span style="color:${ac.color}">${ac.icon} ${atkTech.name}</span>${atkTech.ult ? ' <span class="gold">(ultimate)</span>' : ""} — `;
     if (fizzle) {
       line += `<span class="bad">Qi spent! Fizzled for ${dmg}.</span>`;
+    } else if (special === "guard") {
+      line += `<b>${defender.name}</b> ${youDef ? "guard" : "guards"} — <span class="good">${dmg} dmg.</span>`;
+    } else if (special === "dodgefail") {
+      line += `<b>${defender.name}</b> ${youDef ? "stumble" : "stumbles"} mid-dodge — <span class="bad">${dmg} dmg.</span>`;
     } else if (defTech && isSupport(defTech)) {
       line += `<b>${defender.name}</b> ${youDef ? "brace" : "braces"} with ${defTech.name} (${supportText(defId)}) — <span class="bad">${dmg} dmg.</span>`;
     } else if (countered) {
@@ -586,12 +695,19 @@ window.M = window.M || {};
     d.result = result;
     d.phase = "over";
 
+    if (result === "forfeit") {
+      const penalty = Math.round((engine.save.coins || 0) * 0.15);
+      engine.save.coins = Math.max(0, (engine.save.coins || 0) - penalty);
+      d.penalty = penalty;
+    }
+
     if (d.breakthrough) {
       if (result === "win") {
         engine.save.realmLevel = clampLevel(engine.save.realmLevel + 1);
         engine.save.xp = 0;
         engine.save.majorFails = 0;
         engine.save.breakthroughs++;
+        engine.save.coins = (engine.save.coins || 0) + 30;
         d.newRealm = M.realmAt(engine.save.realmLevel).name;
       } else {
         engine.save.losses++;
@@ -609,13 +725,14 @@ window.M = window.M || {};
       }
       d.choices = draftChoices(2);
       engine.addXp(80 + d.rivalIndex * 30);
+      engine.save.coins = (engine.save.coins || 0) + 20 + d.rivalIndex * 5;
       if (Math.random() < M.TOKEN.dropChance) {
         engine.save.tokens = (engine.save.tokens || 0) + 1;
         engine.notify(`${M.TOKEN.name} obtained — it can bypass a major breakthrough.`);
       }
     } else {
       engine.save.losses++;
-      engine.addXp(10);
+      if (result !== "forfeit") engine.addXp(10);
     }
     engine.persist();
     engine.onChange();
