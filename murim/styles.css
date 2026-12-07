@@ -139,6 +139,21 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .move-name{font-weight:700}
 .move-tier{color:var(--muted);font-size:11px}
 .move-rank{color:var(--gold);font-size:11px;letter-spacing:.04em}
+.sect-card{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+.sect-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sect-grid{display:grid;gap:10px;margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.sect-opt{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.24);color:var(--text);font:inherit;cursor:pointer}
+.sect-opt:hover{border-color:var(--gold);background:rgba(0,0,0,.36)}
+.sect-icon{font-size:20px}
+.sect-name{font-weight:800;letter-spacing:.03em}
+.sect-blurb{font-size:11.5px;color:var(--muted);line-height:1.45}
+.sect-starter{font-size:11px;color:var(--gold);margin-top:2px}
+.sect-nodes{display:grid;gap:8px;margin-top:10px}
+.sect-node{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(0,0,0,.2)}
+.sect-node.owned{border-color:rgba(142,230,168,.35)}
+.sect-node-body{min-width:0}
+.sect-node-name{font-weight:700;font-size:13px}
+.sect-owned{font-size:11px;color:#8ee6a8;letter-spacing:.06em;text-transform:uppercase}
 .face-card{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
 .face-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .face-bar{height:9px;margin:8px 0 6px}

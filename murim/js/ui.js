@@ -137,6 +137,48 @@ window.M = window.M || {};
       <div class="small muted">${faceRank.discount}% manual discount · +${faceRank.purse}% duel purse${nextRank ? ` · next rank at ${nextRank.at}` : " · the forest knows your name"}</div>`;
     panel.appendChild(faceCard);
 
+    const sect = s.sect ? M.SECTS[s.sect] : null;
+    const sectCard = el("div", "sect-card");
+    if (!sect) {
+      sectCard.innerHTML = `
+        <div class="sub">Choose a sect</div>
+        <div class="small muted">A sect is a permanent path. Joining grants its opening art and one lesson point; every victory earns another.</div>
+        <div class="sect-grid">${Object.keys(M.SECTS).map(id => {
+          const st = M.SECTS[id];
+          return `<button class="sect-opt" data-sect="${id}">
+            <span class="sect-icon">${st.icon}</span>
+            <span class="sect-name">${st.name}</span>
+            <span class="sect-blurb">${st.blurb}</span>
+            <span class="sect-starter">Opening art: ${M.TECH[st.starter].name}</span>
+          </button>`;
+        }).join("")}</div>`;
+      sectCard.querySelectorAll("[data-sect]").forEach(b => b.addEventListener("click", () => {
+        const id = b.dataset.sect;
+        if (!confirm(`Join the ${M.SECTS[id].name}? Your sect choice is permanent.`)) return;
+        const res = M.engine.joinSect(id);
+        toast(res.ok ? `You join the ${M.SECTS[id].name}.` : res.msg);
+      }));
+    } else {
+      const owned = s.sectNodes || [];
+      sectCard.innerHTML = `
+        <div class="sect-head"><span class="sub">${sect.icon} ${sect.name}</span><span class="small muted">${s.sectPoints || 0} lesson point${(s.sectPoints || 0) === 1 ? "" : "s"}</span></div>
+        <div class="small muted">${sect.blurb}</div>
+        <div class="sect-nodes">${sect.nodes.map((n, i) => {
+          const has = owned.includes(n.id);
+          const prev = i === 0 || owned.includes(sect.nodes[i - 1].id);
+          const avail = !has && prev && (s.sectPoints || 0) > 0;
+          const action = has
+            ? `<span class="sect-owned">Learned</span>`
+            : `<button class="btn" data-node="${n.id}" ${avail ? "" : "disabled"}>${prev ? "1 point" : "Locked"}</button>`;
+          return `<div class="sect-node${has ? " owned" : ""}"><div class="sect-node-body"><div class="sect-node-name">${n.name}</div><div class="small muted">${n.desc}</div></div>${action}</div>`;
+        }).join("")}</div>`;
+      sectCard.querySelectorAll("[data-node]").forEach(b => b.addEventListener("click", () => {
+        const res = M.engine.buySectNode(b.dataset.node);
+        toast(res.ok ? `Learned ${res.node.name}.` : res.msg);
+      }));
+    }
+    panel.appendChild(sectCard);
+
     const offers = M.engine.manualOffers();
     const shop = el("div", "shop-card");
     shop.innerHTML = `
@@ -627,6 +669,7 @@ window.M = window.M || {};
       <div class="muted" style="line-height:1.6">
         ${body}
         ${d.faceGain ? `<div class="small" style="margin-top:6px;color:${d.faceGain > 0 ? "var(--gold)" : "#e6897f"}">Face ${d.faceGain > 0 ? "+" : ""}${d.faceGain}</div>` : ""}
+        ${d.sectPoint ? `<div class="small" style="margin-top:4px;color:#8ee6a8">Sect lesson +${d.sectPoint}</div>` : ""}
       </div>
     `;
 
@@ -722,6 +765,11 @@ window.M = window.M || {};
         </ul>
         <p>Dodge chance is <b>${M.DODGE.base}% + ${M.DODGE.defWeight}× your movement score − ${M.DODGE.atkWeight}× their movement score</b>, kept between ${M.DODGE.min}% and ${M.DODGE.max}%. Movement score grows with each movement art's <b>rank</b> (mastery earned in duels) and its tier. Answering with an attack art while defending still lets the strike land in full — only a true counter cuts it.</p>
         <p class="small muted">Movement arts are passive: learn them through the draft and they never appear as attack buttons. Every strike that lands earns coins, winning pays a purse, and forfeiting costs 15% of your coins.</p>
+      </section>
+      <section class="codex-section">
+        <h3>Sects and face</h3>
+        <p><b>Face</b> is your reputation. Wins raise it, losses and forfeits lower it. Each rank up gives a manual discount and a larger winning purse; the peddler offers up to <b>25% off</b> at Living Legend.</p>
+        <p>A <b>sect</b> is chosen once and never changed. Joining grants its opening art and one lesson point, and every victory (bosses grant two) earns another point for its three-lesson tree. Lessons are permanent passives: extra HP or Qi, school damage, guard, healing, dodge or a low-health defence.</p>
       </section>
       <section class="codex-section">
         <h3>Flow and school ultimates</h3>

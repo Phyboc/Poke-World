@@ -23,6 +23,9 @@ window.M = window.M || {};
       xp: 0,
       coins: 40,
       face: 0,
+      sect: null,
+      sectPoints: 0,
+      sectNodes: [],
       manuals: [],
       shopCycle: -1,
       shopIds: [],
@@ -54,6 +57,11 @@ window.M = window.M || {};
     if (Number.isFinite(raw.xp)) out.xp = Math.max(0, raw.xp);
     if (Number.isFinite(raw.coins)) out.coins = Math.max(0, Math.floor(raw.coins));
     if (Number.isFinite(raw.face)) out.face = Math.max(0, Math.min(M.FACE.max, Math.floor(raw.face)));
+    if (raw.sect && M.SECTS[raw.sect]) { out.sect = raw.sect; }
+    if (Number.isFinite(raw.sectPoints)) out.sectPoints = Math.max(0, Math.floor(raw.sectPoints));
+    if (Array.isArray(raw.sectNodes) && out.sect) {
+      out.sectNodes = raw.sectNodes.filter(id => M.SECTS[out.sect].nodes.some(n => n.id === id));
+    }
     if (Array.isArray(raw.manuals)) out.manuals = raw.manuals.filter(id => M.TECH[id]);
     if (Number.isFinite(raw.shopCycle)) out.shopCycle = raw.shopCycle;
     if (Array.isArray(raw.shopIds)) out.shopIds = raw.shopIds.filter(id => M.TECH[id]);
@@ -148,7 +156,10 @@ window.M = window.M || {};
   function useSupport(fighter, id) {
     const t = M.TECH[id];
     if (t.recover) fighter.qi = Math.min(fighter.maxQi, fighter.qi + t.recover);
-    if (t.heal) fighter.hp = Math.min(fighter.maxHp, fighter.hp + t.heal);
+    if (t.heal) {
+      const bonus = engine.duel && fighter === engine.duel.player ? engine.sectBonuses().heal : 0;
+      fighter.hp = Math.min(fighter.maxHp, fighter.hp + t.heal + bonus);
+    }
     if (t.guard) fighter.guard = Math.max(fighter.guard, t.guard);
     if (t.focus) fighter.focus = 1;
     if (t.cleanse) { fighter.bleed = 0; fighter.burn = 0; }
@@ -190,7 +201,60 @@ window.M = window.M || {};
 
   engine.playerStats = function () {
     const r = engine.realm();
-    return { hp: r.hp, qi: r.qi };
+    const b = engine.sectBonuses();
+    return { hp: r.hp + b.hp, qi: r.qi + b.qi };
+  };
+
+  engine.sectBonuses = function () {
+    const out = { hp: 0, qi: 0, dodge: 0, guard: 0, heal: 0, lowHp: 0, dmg: {} };
+    const s = engine.save;
+    const sect = s && M.SECTS[s.sect];
+    if (!sect) return out;
+    for (const node of sect.nodes) {
+      if (!(s.sectNodes || []).includes(node.id)) continue;
+      const e = node.eff || {};
+      out.hp += e.hp || 0;
+      out.qi += e.qi || 0;
+      out.dodge += e.dodge || 0;
+      out.guard += e.guard || 0;
+      out.heal += e.heal || 0;
+      out.lowHp += e.lowHp || 0;
+      for (const c of Object.keys(e.dmg || {})) out.dmg[c] = (out.dmg[c] || 0) + e.dmg[c];
+    }
+    return out;
+  };
+
+  engine.joinSect = function (id) {
+    const s = engine.save;
+    const sect = M.SECTS[id];
+    if (!sect) return { ok: false, msg: "Unknown sect." };
+    if (s.sect) return { ok: false, msg: "You already walk a sect's path." };
+    s.sect = id;
+    s.sectNodes = [];
+    s.sectPoints = (s.sectPoints || 0) + 1;
+    if (sect.starter && !s.learned.includes(sect.starter)) s.learned.push(sect.starter);
+    engine.persist();
+    engine.onChange();
+    return { ok: true };
+  };
+
+  engine.buySectNode = function (nodeId) {
+    const s = engine.save;
+    const sect = M.SECTS[s.sect];
+    if (!sect) return { ok: false, msg: "Choose a sect first." };
+    const idx = sect.nodes.findIndex(n => n.id === nodeId);
+    if (idx < 0) return { ok: false, msg: "Unknown lesson." };
+    const node = sect.nodes[idx];
+    if ((s.sectNodes || []).includes(nodeId)) return { ok: false, msg: "Already learned." };
+    if (idx > 0 && !s.sectNodes.includes(sect.nodes[idx - 1].id)) {
+      return { ok: false, msg: "Learn the earlier lesson first." };
+    }
+    if ((s.sectPoints || 0) < 1) return { ok: false, msg: "Win a duel to earn a lesson point." };
+    s.sectPoints--;
+    s.sectNodes.push(nodeId);
+    engine.persist();
+    engine.onChange();
+    return { ok: true, node };
   };
 
   engine.nextRealm = function () {
@@ -264,7 +328,8 @@ window.M = window.M || {};
   engine.dodgeChance = function (defender, attacker) {
     const ds = moveScoreOf(defender);
     const as = moveScoreOf(attacker);
-    const raw = M.DODGE.base + M.DODGE.defWeight * ds - M.DODGE.atkWeight * as;
+    let raw = M.DODGE.base + M.DODGE.defWeight * ds - M.DODGE.atkWeight * as;
+    if (engine.duel && defender === engine.duel.player) raw += engine.sectBonuses().dodge;
     return Math.max(M.DODGE.min, Math.min(M.DODGE.max, Math.round(raw)));
   };
 
@@ -527,7 +592,8 @@ window.M = window.M || {};
 
     if (defId === "__guard" && defender.qi >= M.GUARD.cost) {
       defender.qi -= M.GUARD.cost;
-      mitigate = M.GUARD.mitigate;
+      const guardBonus = defender === d.player ? engine.sectBonuses().guard : 0;
+      mitigate = Math.max(0.2, M.GUARD.mitigate - guardBonus);
       special = "guard";
       defender.flow = Math.min(100, defender.flow + 5);
     } else if (defId === "__dodge") {
@@ -591,6 +657,9 @@ window.M = window.M || {};
       const sa = M.STANCES[attacker.stance] || M.STANCES.balanced;
       const sd = M.STANCES[defender.stance] || M.STANCES.balanced;
       dmg *= sa.deal * sd.take;
+      const sb = engine.sectBonuses();
+      if (attacker === d.player) dmg *= 1 + (sb.dmg[atkTech.cat] || 0);
+      if (defender === d.player && sb.lowHp && d.player.hp / d.player.maxHp < 0.4) dmg *= 1 - sb.lowHp;
       if (d.breakthrough && attacker === d.player && d.player.insight > 0) {
         dmg *= 1 + 0.1 * Math.min(5, d.player.insight);
       }
@@ -758,6 +827,7 @@ window.M = window.M || {};
         engine.save.breakthroughs++;
         engine.save.coins = (engine.save.coins || 0) + 30;
         addFace(M.FACE.breakthrough);
+        if (engine.save.sect) { engine.save.sectPoints = (engine.save.sectPoints || 0) + 1; d.sectPoint = 1; }
         d.newRealm = M.realmAt(engine.save.realmLevel).name;
       } else {
         engine.save.losses++;
@@ -780,6 +850,11 @@ window.M = window.M || {};
       const purse = 20 + d.rivalIndex * 5;
       engine.save.coins = (engine.save.coins || 0) + Math.round(purse * (1 + (engine.faceRank().purse || 0) / 100));
       addFace(M.FACE.winBase + d.rivalIndex * M.FACE.winPerStage);
+      if (engine.save.sect) {
+        const gain = M.SECT_POINTS_PER_WIN + (M.RIVALS[d.rivalIndex].phases ? 1 : 0);
+        engine.save.sectPoints = (engine.save.sectPoints || 0) + gain;
+        d.sectPoint = gain;
+      }
       if (Math.random() < M.TOKEN.dropChance) {
         engine.save.tokens = (engine.save.tokens || 0) + 1;
         engine.notify(`${M.TOKEN.name} obtained — it can bypass a major breakthrough.`);
