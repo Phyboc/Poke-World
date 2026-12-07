@@ -194,7 +194,7 @@ M.realmAt = function (level) {
 };
 M.xpNeeded = function (level) {
   const lv = Math.max(0, Math.min(M.MAX_LEVEL, level | 0));
-  return 50 + 15 * lv;
+  return 50 + 10 * lv;
 };
 
 /* Rare consumable that bypasses a major breakthrough. */

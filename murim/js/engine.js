@@ -608,14 +608,14 @@ window.M = window.M || {};
         engine.save.unlocked = Math.max(engine.save.unlocked, d.rivalIndex + 2);
       }
       d.choices = draftChoices(2);
-      engine.addXp(25 + d.rivalIndex * 5);
+      engine.addXp(80 + d.rivalIndex * 30);
       if (Math.random() < M.TOKEN.dropChance) {
         engine.save.tokens = (engine.save.tokens || 0) + 1;
         engine.notify(`${M.TOKEN.name} obtained — it can bypass a major breakthrough.`);
       }
     } else {
       engine.save.losses++;
-      engine.addXp(8);
+      engine.addXp(10);
     }
     engine.persist();
     engine.onChange();
