@@ -150,6 +150,35 @@ M.STANCES = {
   guarded:    { name: "Guarded",    icon: "守", deal: 0.90, take: 0.85, desc: "-15% damage taken, -10% dealt" }
 };
 
+/* School ultimates — only reachable at 100 Flow, never learned or drafted. */
+M.TECH.ultsword  = { name: "Ten Thousand Graves",   cat: "sword",  power: 52, cost: 23, tier: 3, ult: true, effect: "bleed" };
+M.TECH.ultfist   = { name: "Heaven-Shattering Fist",cat: "fist",   power: 50, cost: 22, tier: 3, ult: true, effect: "weaken" };
+M.TECH.ultpalm   = { name: "Buddha Descends",       cat: "palm",   power: 48, cost: 22, tier: 3, ult: true, effect: "drain" };
+M.TECH.ultfinger = { name: "Thousand Needle Rain",  cat: "finger", power: 46, cost: 20, tier: 3, ult: true, effect: "bleed" };
+M.TECH.ultblade  = { name: "Executioner's Verdict", cat: "blade",  power: 54, cost: 24, tier: 3, ult: true, effect: "guardBreak" };
+
+M.ULT_BY_CAT = {
+  sword: "ultsword",
+  fist: "ultfist",
+  palm: "ultpalm",
+  finger: "ultfinger",
+  blade: "ultblade"
+};
+
+/* Cultivation realms — each breakthrough duel raises these stats. */
+M.REALMS = [
+  { name: "Body Tempering",    hp: 100, qi: 100 },
+  { name: "Meridian Opening",  hp: 108, qi: 105 },
+  { name: "Qi Gathering",      hp: 116, qi: 110 },
+  { name: "Qi Condensation",   hp: 124, qi: 115 },
+  { name: "Foundation Building", hp: 132, qi: 120 },
+  { name: "Core Formation",    hp: 140, qi: 125 },
+  { name: "Nascent Soul",      hp: 148, qi: 130 },
+  { name: "Spirit Transformation", hp: 156, qi: 135 },
+  { name: "Void Refinement",   hp: 164, qi: 140 },
+  { name: "Immortal Ascension", hp: 172, qi: 145 }
+];
+
 M.AVATAR_COLORS = {
   skin: ["#f0c9a5", "#e2b98f", "#d2a17c", "#c99570", "#b98a66", "#a8794f"],
   hair: ["#101010", "#231c18", "#3a2c22", "#4a1212", "#2a1f33", "#8a8a8a", "#e8e3d6"],

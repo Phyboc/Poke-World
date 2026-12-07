@@ -150,6 +150,17 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .bar>i{display:block;height:100%;width:100%;transition:width .35s ease}
 .hp>i{background:linear-gradient(90deg,#8e2b27,#d85a4f)}
 .qi>i{background:linear-gradient(90deg,#2f6e8e,#5fc2d8)}
+.flow>i{background:linear-gradient(90deg,#2f6e8e,#8fd8d0)}
+.tech.ult{border-color:var(--gold);background:linear-gradient(180deg,#2a2314,#1d1a10);box-shadow:0 0 0 1px rgba(217,178,92,.25)}
+.tech.ult:hover{background:linear-gradient(180deg,#38301a,#2a2516)}
+.ult-tag{font-size:9px;letter-spacing:.12em;color:var(--gold);border:1px solid #7a652f;border-radius:4px;padding:1px 4px}
+.btn.gold{background:linear-gradient(160deg,#8a6f2a,#5c4a1a);border-color:#a98d3f;color:#ffe9b0}
+.btn.gold:hover{background:linear-gradient(160deg,#a28334,#6d571f)}
+.breakthrough{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  border:1px solid #a98d3f;border-radius:13px;padding:14px;margin:4px 0 14px;
+  background:linear-gradient(120deg,rgba(90,70,26,.35),rgba(20,24,34,.6));
+  box-shadow:0 0 0 1px rgba(217,178,92,.15)}
+.bt-title{font-size:17px;font-weight:800;color:var(--gold);margin:3px 0 2px}
 .techniques{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));margin-top:12px}
 .tech{
   border:1px solid var(--line);border-radius:10px;padding:10px;background:#1b2233;

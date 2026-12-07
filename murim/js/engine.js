@@ -19,10 +19,16 @@ window.M = window.M || {};
       version: 2,
       wins: 0, losses: 0,
       unlocked: 1,
+      realm: 0,
+      breakthroughs: 0,
       learned: M.STARTING.slice(),
       mastery: {},
       avatar: Object.assign({}, M.DEFAULT_AVATAR)
     };
+  }
+
+  function clampRealm(n) {
+    return Math.max(0, Math.min(M.REALMS.length - 1, n));
   }
 
   function migrate(raw) {
@@ -33,6 +39,9 @@ window.M = window.M || {};
     if (Number.isFinite(raw.wins)) out.wins = raw.wins;
     if (Number.isFinite(raw.losses)) out.losses = raw.losses;
     if (Number.isFinite(raw.unlocked)) out.unlocked = Math.max(1, Math.min(M.RIVALS.length, raw.unlocked));
+    if (Number.isFinite(raw.realm)) out.realm = clampRealm(raw.realm);
+    else out.realm = clampRealm((Number.isFinite(raw.unlocked) ? raw.unlocked : 1) - 1);
+    if (Number.isFinite(raw.breakthroughs)) out.breakthroughs = raw.breakthroughs;
     if (Array.isArray(raw.learned)) {
       out.learned = raw.learned.filter(id => M.TECH[id]);
       for (const id of M.STARTING) if (!out.learned.includes(id)) out.learned.push(id);
@@ -81,6 +90,7 @@ window.M = window.M || {};
   function powerOf(id) {
     const t = M.TECH[id];
     if (!t || !t.power) return 0;
+    if (t.ult) return t.power;
     return t.power * (1 + 0.06 * rankOf(id));
   }
 
@@ -96,7 +106,8 @@ window.M = window.M || {};
       recover: t.recover || 0,
       heal: t.heal || 0,
       effect: t.effect || null,
-      rank: rankOf(id)
+      ult: !!t.ult,
+      rank: t.ult ? 0 : rankOf(id)
     };
   };
 
@@ -110,7 +121,8 @@ window.M = window.M || {};
     return {
       name, hp, maxHp: hp, qi, maxQi: qi,
       techs: techs.slice(), avatar,
-      guard: 0, focus: 0, bleed: 0, burn: 0, weaken: 0
+      guard: 0, focus: 0, bleed: 0, burn: 0, weaken: 0,
+      flow: 0, lastSchool: null
     };
   }
 
@@ -134,18 +146,33 @@ window.M = window.M || {};
     return bits.join(" · ");
   }
 
-  /* ---------- duel ---------- */
-  /* The challenger deepens their cultivation as the trial advances. */
-  engine.playerStats = function () {
-    const u = Math.max(1, engine.save.unlocked);
-    return { hp: 100 + 8 * (u - 1), qi: 100 + 5 * (u - 1) };
+  /* ---------- realms ---------- */
+  engine.realm = function () {
+    return M.REALMS[clampRealm(engine.save.realm)];
   };
 
+  engine.playerStats = function () {
+    const r = engine.realm();
+    return { hp: r.hp, qi: r.qi };
+  };
+
+  engine.nextRealm = function () {
+    return engine.save.realm < M.REALMS.length - 1 ? M.REALMS[engine.save.realm + 1] : null;
+  };
+
+  /* A breakthrough opens after each stage clear, up to one realm behind the gate. */
+  engine.canBreakthrough = function () {
+    const cap = Math.min(engine.save.unlocked - 1, M.REALMS.length - 1);
+    return engine.save.realm < cap;
+  };
+
+  /* ---------- duel ---------- */
   engine.begin = function (index, stance) {
     const r = M.RIVALS[index];
     const ps = engine.playerStats();
     engine.duel = {
       rivalIndex: index,
+      breakthrough: false,
       player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
       rival: makeFighter(r.name, r.hp, r.qi, r.techs, r.avatar),
       stance: stance || "balanced",
@@ -157,6 +184,7 @@ window.M = window.M || {};
       result: null,
       choices: null,
       chosen: null,
+      newRealm: null,
       lastHit: null
     };
     engine.duel.player.stance = engine.duel.stance;
@@ -164,6 +192,45 @@ window.M = window.M || {};
     log(`The duel begins — <b>${r.name}</b> of ${r.title}.`, "gold");
     engine.onChange();
     if (engine.duel.attacker === "rival") rivalAttack();
+  };
+
+  function tribulationTechs(realmIndex) {
+    const maxTier = Math.min(3, 1 + Math.floor(realmIndex / 3));
+    const pool = Object.keys(M.TECH).filter(id => {
+      const t = M.TECH[id];
+      return !t.ult && (t.kind || "attack") === "attack" && (t.tier || 1) <= maxTier;
+    });
+    return shuffle(pool).slice(0, 5);
+  }
+
+  engine.beginBreakthrough = function () {
+    if (!engine.canBreakthrough()) return;
+    const target = M.REALMS[engine.save.realm + 1];
+    const ps = engine.playerStats();
+    engine.duel = {
+      rivalIndex: -1,
+      breakthrough: true,
+      player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
+      rival: makeFighter("Inner Demon", target.hp, target.qi, tribulationTechs(engine.save.realm + 1), {
+        skin: "#9fb4c7", hair: "#dfe8f0", robe: "#1b2b44",
+        style: "hood", accessory: "none", beard: "none", scar: true
+      }),
+      stance: "balanced",
+      attacker: "player",
+      phase: "choose",
+      pending: null,
+      deadline: 0,
+      log: [],
+      result: null,
+      choices: null,
+      chosen: null,
+      newRealm: null,
+      lastHit: null
+    };
+    engine.duel.player.stance = "balanced";
+    engine.duel.rival.stance = "balanced";
+    log(`The tribulation gathers. To reach <b>${target.name}</b>, you must break your inner demon.`, "gold");
+    engine.onChange();
   };
 
   engine.playerAttack = function (id) {
@@ -177,6 +244,7 @@ window.M = window.M || {};
     }
     const t = M.TECH[id];
     if (!t || d.player.qi < t.cost) return;
+    if (t.ult && d.player.flow < 100) return;
 
     if (isSupport(t)) {
       d.player.qi -= t.cost;
@@ -222,6 +290,20 @@ window.M = window.M || {};
     const d = engine.duel;
     if (!d || d.phase !== "choose" || d.attacker !== "rival") return;
     const r = d.rival;
+
+    /* unleash a school ultimate when charged */
+    if (r.flow >= 100) {
+      const cats = Array.from(new Set(r.techs.map(id => M.TECH[id].cat).filter(c => c && c !== "inner")));
+      const ults = cats.map(c => M.ULT_BY_CAT[c]).filter(id => id && r.qi >= M.TECH[id].cost);
+      if (ults.length) {
+        const pick = ults[Math.floor(Math.random() * ults.length)];
+        log(`<b>${r.name}</b>'s flow peaks — <span class="gold">${M.TECH[pick].name}</span> is unleashed!`, "gold");
+        d.pending = pick;
+        d.phase = "counter";
+        engine.onChange();
+        return;
+      }
+    }
 
     /* wounded rivals may stop to heal */
     const healIds = r.techs.filter(id => M.TECH[id].kind === "heal" && r.qi >= M.TECH[id].cost);
@@ -293,7 +375,7 @@ window.M = window.M || {};
         defender.qi -= defTech.cost;
         if (isSupport(defTech)) {
           useSupport(defender, defId);
-          mitigate = M.TECH[defId].mitigate != null ? M.TECH[defId].mitigate : 1;
+          mitigate = defTech.mitigate != null ? defTech.mitigate : 1;
           if (defender === d.player) bumpMastery(defId);
         } else {
           countered = M.BEATS[defTech.cat] === atkTech.cat;
@@ -304,7 +386,7 @@ window.M = window.M || {};
       }
     }
 
-    if (attacker === d.player) bumpMastery(atkId);
+    if (attacker === d.player && !atkTech.ult) bumpMastery(atkId);
 
     const guardBreak = atkTech.effect === "guardBreak";
     const qFactor = attacker.qi / attacker.maxQi;
@@ -314,7 +396,7 @@ window.M = window.M || {};
     } else {
       attacker.qi -= atkTech.cost;
       dmg = powerOf(atkId) * (0.55 + 0.45 * Math.max(0, Math.min(1, qFactor)));
-      if (countered) dmg *= 0.35;
+      if (countered) dmg *= atkTech.ult ? 0.6 : 0.35;
       if (attacker.weaken > 0) dmg *= 0.75;
       if (attacker.focus > 0) { dmg *= 1.5; attacker.focus = 0; }
       if (defender.guard > 0 && !guardBreak) { dmg *= 0.45; defender.guard = 0; }
@@ -333,6 +415,20 @@ window.M = window.M || {};
       kind: countered ? "counter" : fizzle ? "fizzle" : "hit"
     };
 
+    /* flow charge: repeated schools build faster than switching */
+    if (!fizzle) {
+      if (atkTech.ult) {
+        attacker.flow = 0;
+      } else {
+        attacker.flow = Math.min(100, attacker.flow + (attacker.lastSchool === atkTech.cat ? 28 : 14));
+        attacker.lastSchool = atkTech.cat;
+      }
+    }
+    if (countered && defTech) {
+      defender.flow = Math.min(100, defender.flow + 30);
+      defender.lastSchool = defTech.cat;
+    }
+
     /* on-hit effects */
     if (!fizzle) {
       if (atkTech.effect === "bleed") defender.bleed = Math.max(defender.bleed, 3);
@@ -344,7 +440,7 @@ window.M = window.M || {};
     const ac = M.CATS[atkTech.cat];
     const youAtk = attacker === d.player;
     const youDef = defender === d.player;
-    let line = `<b>${attacker.name}</b> ${youAtk ? "strike" : "strikes"} with <span style="color:${ac.color}">${ac.icon} ${atkTech.name}</span> — `;
+    let line = `<b>${attacker.name}</b> ${youAtk ? "strike" : "strikes"} with <span style="color:${ac.color}">${ac.icon} ${atkTech.name}</span>${atkTech.ult ? ' <span class="gold">(ultimate)</span>' : ""} — `;
     if (fizzle) {
       line += `<span class="bad">Qi spent! Fizzled for ${dmg}.</span>`;
     } else if (defTech && isSupport(defTech)) {
@@ -380,6 +476,7 @@ window.M = window.M || {};
   }
 
   function bumpMastery(id) {
+    if (M.TECH[id] && M.TECH[id].ult) return;
     engine.save.mastery[id] = (engine.save.mastery[id] || 0) + 1;
   }
 
@@ -394,13 +491,13 @@ window.M = window.M || {};
   function draftChoices(n) {
     const maxTier = Math.min(3, Math.floor((engine.save.unlocked - 1) / 3) + 1);
     const pool = shuffle(Object.keys(M.TECH).filter(id =>
+      !M.TECH[id].ult &&
       !engine.save.learned.includes(id) &&
       !M.STARTING.includes(id) &&
       (M.TECH[id].tier || 1) <= maxTier
     ));
     const picks = [];
 
-    /* always offer at least one art from a weapon school the player cannot yet answer */
     const have = new Set();
     for (const id of engine.save.learned) {
       const t = M.TECH[id];
@@ -424,6 +521,20 @@ window.M = window.M || {};
     const d = engine.duel;
     d.result = result;
     d.phase = "over";
+
+    if (d.breakthrough) {
+      if (result === "win") {
+        engine.save.realm = clampRealm(engine.save.realm + 1);
+        engine.save.breakthroughs++;
+        d.newRealm = M.REALMS[engine.save.realm].name;
+      } else {
+        engine.save.losses++;
+      }
+      engine.persist();
+      engine.onChange();
+      return;
+    }
+
     if (result === "win") {
       engine.save.wins++;
       if (d.rivalIndex + 1 >= engine.save.unlocked && d.rivalIndex + 1 < M.RIVALS.length) {

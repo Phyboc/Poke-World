@@ -31,6 +31,7 @@ window.M = window.M || {};
   function renderStats() {
     const s = M.engine.save;
     $("#stats").innerHTML = `
+      <div class="chip">Realm<b>${M.REALMS[s.realm].name}</b></div>
       <div class="chip">Wins<b>${s.wins}</b></div>
       <div class="chip">Losses<b>${s.losses}</b></div>
       <div class="chip">Techniques<b>${s.learned.length}</b></div>
@@ -57,8 +58,8 @@ window.M = window.M || {};
       <div class="hero-portrait">${M.avatarSVG(M.engine.avatar(), { size: 116 })}</div>
       <div class="hero-info">
         <div class="sub">Your path</div>
-        <div class="hero-name">The Ascending Trial</div>
-        <div class="muted small">Defeat each rival to unlock the next gate and learn a new art. Techniques grow sharper with use.</div>
+        <div class="hero-name">${M.REALMS[s.realm].name}</div>
+        <div class="muted small">Realm ${s.realm + 1} of ${M.REALMS.length} · Defeat each rival to unlock the next gate and learn a new art. Breakthrough to deepen your Qi.</div>
       </div>
       <div class="hero-side">
         <button class="btn" id="customizeBtn">Customize Avatar</button>
@@ -66,6 +67,21 @@ window.M = window.M || {};
     `;
     panel.appendChild(hero);
     panel.appendChild(el("div", "divider"));
+
+    const nextRealm = M.engine.nextRealm();
+    if(M.engine.canBreakthrough() && nextRealm){
+      const bt = el("div", "breakthrough");
+      bt.innerHTML = `
+        <div>
+          <div class="sub">Breakthrough available</div>
+          <div class="bt-title">${nextRealm.name}</div>
+          <div class="small muted">Face your inner demon to open the next realm · +${nextRealm.hp - M.REALMS[s.realm].hp} HP · +${nextRealm.qi - M.REALMS[s.realm].qi} Qi</div>
+        </div>
+        <button class="btn gold" id="btBtn">Face the Tribulation</button>
+      `;
+      bt.querySelector("#btBtn").addEventListener("click", () => M.engine.beginBreakthrough());
+      panel.appendChild(bt);
+    }
 
     const list = el("div", "rivals");
     M.RIVALS.forEach((r, i) => {
@@ -238,7 +254,7 @@ window.M = window.M || {};
         <div class="sub">Your turn to strike</div>
         <div style="font-size:16px;font-weight:700;margin:4px 0 2px">Choose a technique to unleash.</div>
         <div class="muted small">Qi empowers every art — spend it well.</div>`;
-      center.appendChild(techniqueGrid(d.player, id => M.engine.playerAttack(id)));
+      center.appendChild(techniqueGrid(d.player, id => M.engine.playerAttack(id), true));
     } else if (d.phase === "counter" && d.attacker === "rival") {
       const t = M.TECH[d.pending];
       const c = M.CATS[t.cat];
@@ -251,7 +267,7 @@ window.M = window.M || {};
           <div class="small muted" style="margin-top:6px"><span id="timerText">${M.engine.COUNTER_SECONDS}</span>s to answer</div>
         </div>
         <div class="small muted">Counter it with ${counterHint(t.cat)}</div>`;
-      center.appendChild(techniqueGrid(d.player, id => M.engine.playerCounter(id)));
+      center.appendChild(techniqueGrid(d.player, id => M.engine.playerCounter(id), false));
       startTimer();
     } else if (d.phase === "counter") {
       center.innerHTML = `<div class="muted">Your rival studies your move…</div>`;
@@ -312,6 +328,8 @@ window.M = window.M || {};
       <div class="bar hp"><i style="width:${hpPct}%"></i></div>
       <div class="barlabel"><span>Qi</span><span>${f.qi} / ${f.maxQi}</span></div>
       <div class="bar qi"><i style="width:${qiPct}%"></i></div>
+      <div class="barlabel"><span>Flow</span><span>${f.flow} / 100${f.flow >= 100 ? " · READY" : ""}</span></div>
+      <div class="bar flow"><i style="width:${f.flow}%;background:linear-gradient(90deg,#2f6e8e,${f.lastSchool && M.CATS[f.lastSchool] ? M.CATS[f.lastSchool].color : "#56b8c9"})"></i></div>
     `;
     return card;
   }
@@ -320,8 +338,27 @@ window.M = window.M || {};
 
   function fxLabel(fx) { return FX_LABEL[fx] || fx; }
 
-  function techniqueGrid(fighter, onPick) {
+  function techniqueGrid(fighter, onPick, showUltimate) {
     const grid = el("div", "techniques");
+
+    if(showUltimate && fighter.flow >= 100){
+      const cats = Array.from(new Set(fighter.techs.map(id => M.TECH[id].cat).filter(c => c && c !== "inner")));
+      cats.forEach(cat => {
+        const uid = M.ULT_BY_CAT[cat];
+        if(!uid) return;
+        const t = M.TECH[uid];
+        const c = M.CATS[cat];
+        const b = el("button", "tech ult");
+        b.disabled = fighter.qi < t.cost;
+        b.innerHTML = `
+          <span class="tname" style="color:${c.color}">${c.icon} ${t.name} <span class="ult-tag">ULTIMATE</span></span>
+          <span class="tmeta">${c.name} · ${t.cost} Qi · ${t.power} pwr</span>
+        `;
+        b.addEventListener("click", () => onPick(uid));
+        grid.appendChild(b);
+      });
+    }
+
     fighter.techs.forEach(id => {
       const v = M.engine.techniqueView(id);
       const support = v.kind !== "attack";
@@ -359,8 +396,8 @@ window.M = window.M || {};
 
   function logBox(d) {
     const box = el("div", "log");
-    box.innerHTML = d.log.slice(-40).map(l => `<p class="${l.cls}">${l.html}</p>`).join("");
-    requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    box.innerHTML = d.log.slice(-40).reverse().map(l => `<p class="${l.cls}">${l.html}</p>`).join("");
+    box.scrollTop = 0;
     return box;
   }
 
@@ -408,19 +445,28 @@ window.M = window.M || {};
     const root = $("#overlayRoot");
     root.innerHTML = "";
     const win = d.result === "win";
-    const showDraft = win && d.choices && d.choices.length && !d.chosen;
+    const showDraft = win && !d.breakthrough && d.choices && d.choices.length && !d.chosen;
     const chosen = d.chosen ? M.engine.techniqueView(d.chosen) : null;
     const overlay = el("div", "overlay");
     const card = el("div", "panel result-card");
+    let heading = win ? "The Duel Is Yours" : "You Have Fallen";
+    let body = win
+      ? `You bested <b>${d.rival.name}</b>. The martial forest takes note.`
+      : `<b>${d.rival.name}</b> proved the stronger this day. Your path continues.`;
+    if(d.breakthrough){
+      heading = win ? "Realm Advanced" : "The Tribulation Endures";
+      body = win
+        ? `Your meridians open. You now stand in the <b>${d.newRealm}</b> realm.`
+        : `The inner demon breaks your guard. Your foundation holds — face the tribulation again when ready.`;
+    }
     card.innerHTML = `
       <div class="result-seal">${win ? "勝" : "負"}</div>
-      <div class="sub">${win ? "Victory" : "Defeat"}</div>
+      <div class="sub">${d.breakthrough ? (win ? "Breakthrough" : "Tribulation") : (win ? "Victory" : "Defeat")}</div>
       <div class="result-title" style="color:${win ? "var(--gold)" : "#e6897f"}">
-        ${win ? "The Duel Is Yours" : "You Have Fallen"}
+        ${heading}
       </div>
       <div class="muted" style="line-height:1.6">
-        ${win ? `You bested <b>${d.rival.name}</b>. The martial forest takes note.`
-              : `<b>${d.rival.name}</b> proved the stronger this day. Your path continues.`}
+        ${body}
       </div>
     `;
 
@@ -438,7 +484,7 @@ window.M = window.M || {};
         <div class="learned" style="color:${M.CATS[chosen.cat].color}">${M.CATS[chosen.cat].icon} ${chosen.name}</div>
         <div class="small muted">${catBadge(chosen.cat)} · ${chosen.kind === "attack" ? `power ${chosen.power} · ${chosen.cost} Qi` : `${chosen.kind} · ${chosen.cost} Qi`}</div>`;
       card.appendChild(box);
-    } else if (win) {
+    } else if (win && !d.breakthrough) {
       const box = el("div", "draft");
       box.innerHTML = `<div class="divider"></div><div class="small muted">Every art within your reach is already known.</div>`;
       card.appendChild(box);
