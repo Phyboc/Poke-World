@@ -470,11 +470,15 @@ window.M = window.M || {};
     } else if (d.phase === "counter" && d.attacker === "rival") {
       const t = M.TECH[d.pending];
       const c = M.CATS[t.cat];
+      const school = Object.keys(M.BEATS).find(k => M.BEATS[k] === t.cat);
+      const cs = M.CATS[school];
+      const ownsCounter = d.player.techs.some(id => M.TECH[id] && (M.TECH[id].kind || "attack") === "attack" && M.TECH[id].cat === school);
       menu.innerHTML = `
         <div class="incoming">
           <div class="inc-top"><span class="sub">Incoming</span><span class="inc-timer"><span id="timerText">${M.engine.COUNTER_SECONDS}</span>s</span></div>
           <div class="inc-name" style="color:${c.color}">${c.icon} ${t.name}</div>
           <div class="inc-sub">${catBadge(t.cat)} · counter with ${counterHint(t.cat)}</div>
+          <div class="inc-callout"><b style="color:${cs.color}">${cs.icon} ${cs.name}</b> beats ${c.name}. ${ownsCounter ? "Use a <b>COUNTER</b>-marked art — any other attack takes full damage." : `You hold no ${cs.name} art — Guard or Dodge instead.`}</div>
           <div class="timer"><i id="timerFill"></i></div>
         </div>`;
 
@@ -493,7 +497,7 @@ window.M = window.M || {};
       actions.appendChild(guard);
       actions.appendChild(dodge);
       menu.appendChild(actions);
-      menu.appendChild(techniqueGrid(d.player, id => M.engine.playerCounter(id), false));
+      menu.appendChild(techniqueGrid(d.player, id => M.engine.playerCounter(id), false, t.cat));
       startTimer();
     } else if (d.phase === "counter") {
       menu.innerHTML = `<div class="menu-wait">Your rival studies your move…</div>`;
@@ -560,8 +564,9 @@ window.M = window.M || {};
 
   function fxLabel(fx) { return FX_LABEL[fx] || fx; }
 
-  function techniqueGrid(fighter, onPick, showUltimate) {
+  function techniqueGrid(fighter, onPick, showUltimate, counterCat) {
     const grid = el("div", "techniques");
+    const counterSchool = counterCat ? Object.keys(M.BEATS).find(k => M.BEATS[k] === counterCat) : null;
 
     if(showUltimate && fighter.flow >= 100){
       const cats = Array.from(new Set(fighter.techs.map(id => M.TECH[id].cat).filter(c => c && c !== "inner")));
@@ -581,13 +586,26 @@ window.M = window.M || {};
       });
     }
 
-    fighter.techs.forEach(id => {
-      if (M.TECH[id].kind === "move") return;
+    const ids = fighter.techs.filter(id => M.TECH[id] && M.TECH[id].kind !== "move");
+    if (counterCat) {
+      const weight = id => {
+        const v = M.engine.techniqueView(id);
+        if (v.kind !== "attack") return 2;
+        return M.BEATS[v.cat] === counterCat ? 0 : 1;
+      };
+      ids.sort((a, b) => weight(a) - weight(b));
+    }
+
+    ids.forEach(id => {
       const v = M.engine.techniqueView(id);
       const support = v.kind !== "attack";
       const c = M.CATS[v.cat];
-      const b = el("button", "tech" + (support ? " support-tech" : ""));
+      const isCounter = !!counterSchool && !support && v.cat === counterSchool;
+      const b = el("button", "tech" + (support ? " support-tech" : "") + (isCounter ? " counter-option" : "") + (counterCat && !support && !isCounter ? " no-counter" : ""));
       b.disabled = fighter.qi < v.cost;
+      b.title = counterCat
+        ? (isCounter ? `Counter — reduces incoming ${M.CATS[counterCat].name} damage to 35%` : support ? "Support art — does not counter" : "Does not counter this incoming art — full damage")
+        : "";
 
       let meta;
       if (support) {
@@ -602,7 +620,7 @@ window.M = window.M || {};
       }
 
       b.innerHTML = `
-        <span class="tname" style="color:${c.color}">${c.icon} ${v.name}${v.rank ? ` <span class="rank">+${v.rank}</span>` : ""}</span>
+        <span class="tname" style="color:${c.color}">${c.icon} ${v.name}${v.rank ? ` <span class="rank">+${v.rank}</span>` : ""}${isCounter ? ` <span class="counter-tag">COUNTER</span>` : ""}</span>
         <span class="tmeta">${meta}</span>
       `;
       b.addEventListener("click", () => onPick(id));
@@ -782,7 +800,18 @@ window.M = window.M || {};
         <h3>The counter ring</h3>
         <p>When a rival declares an art you see its school and have <b>${M.engine.COUNTER_SECONDS} seconds</b> to answer. Pick an art from the school that beats it: you take only <b>35% damage</b> and gain <b>+30 Flow</b>. Any other answer takes full damage.</p>
         <div class="ring">${ringHtml()}</div>
-        <p class="small muted">Each school beats the next; the blade closes the ring on the sword.</p>
+        <p class="small muted">Arrows point at what the school beats: <b>Sword → Fist</b> means Sword beats Fist, so answer a <b>Fist</b> art with <b>Sword</b>. The blade closes the ring on the sword. During a defence, countering arts are marked <b>COUNTER</b> and listed first; if you own none, Guard or Dodge.</p>
+      </section>
+      <section class="codex-section">
+        <h3>Learning arts, manuals and books</h3>
+        <p>Every art is learned permanently; there are three ways to obtain one:</p>
+        <ul>
+          <li><b>Draft after a win</b> — choose 1 of 2 offered arts. The pool excludes starting arts and ultimates, and its maximum tier rises as you unlock later stages (tier ${Math.min(3, Math.floor((M.engine.save.unlocked - 1) / 3) + 1)} now).</li>
+          <li><b>Wandering peddler</b> — ${M.MANUAL.slots} rotating manuals on the home screen, bought with coins. Each can be bought once, the stock turns over after every victory, and prices rise with tier (movement manuals cost ${M.MANUAL.moveExtra} extra). Face rank discounts the price.</li>
+          <li><b>Joining a sect</b> — grants that sect's opening art and a lesson point; further lessons are permanent passives, not new arts.</li>
+        </ul>
+        <p>Bought manuals are learned immediately, so a "book" is a shop purchase rather than an item you carry and read. Movement arts are passive and follow the same paths. <b>Ultimates are never learned or drafted</b> — they appear at 100 Flow for schools you already know.</p>
+        <p class="small muted">There is no separate library or reading system yet. If you want one, the natural version is: manuals drop as items, sit in a library, and take training time to study — one of the roadmap upgrades, not a current mechanic.</p>
       </section>
       <section class="codex-section">
         <h3>Guard, dodge and movement arts</h3>

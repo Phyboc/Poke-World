@@ -15,7 +15,7 @@ The server binds to `127.0.0.1` only. You can also open `murim/index.html` direc
 ## How a duel works
 
 1. **One side declares an art.** The defender sees its school and has **6 seconds** to answer.
-2. **Counter with the school that beats it** — Sword → Fist → Palm → Finger → Blade → Sword. A correct read takes only **35% damage** and grants **+30 Flow**. Answering with an attack art that does not counter still lets the strike land in full — and deals nothing to the attacker.
+2. **Counter with the school that beats it** — Sword → Fist → Palm → Finger → Blade → Sword. A correct read takes only **35% damage** and grants **+30 Flow**. During the defence, countering arts are marked **COUNTER** and listed first; non-counter attacks are dimmed. Answering with an attack art that does not counter still lets the strike land in full — and deals nothing to the attacker.
 3. **Qi fuels everything.** Damage scales with remaining Qi (55–100%), and an art you cannot pay for fizzles. **Steady Breath** trades your turn for 22 Qi.
 4. **Support arts** (breathing, healing, guard, focus) can be used on your turn or as an answer to an incoming strike, where they reduce damage instead of countering.
 5. **Flow** charges from repeated schools (+28), school switches (+14) and counters (+30). At **100 Flow**, school ultimates appear above your techniques.
