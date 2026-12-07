@@ -1,0 +1,329 @@
+/* Rendering and input wiring. */
+window.M = window.M || {};
+(function () {
+  "use strict";
+  const M = window.M;
+  const ui = M.ui = {};
+  let timer = null;
+
+  const $ = sel => document.querySelector(sel);
+
+  function el(tag, cls, html) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+
+  function toast(msg) {
+    const root = $("#toastRoot");
+    root.innerHTML = "";
+    const t = el("div", "toast", msg);
+    root.appendChild(t);
+    setTimeout(() => { if (t.parentNode) t.remove(); }, 2600);
+  }
+  ui.toast = toast;
+
+  function stopTimer() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function renderStats() {
+    const s = M.engine.save;
+    $("#stats").innerHTML = `
+      <div class="chip">Wins<b>${s.wins}</b></div>
+      <div class="chip">Losses<b>${s.losses}</b></div>
+      <div class="chip">Techniques<b>${s.learned.length}</b></div>
+      <div class="chip">Trial<b>${Math.min(s.unlocked, M.RIVALS.length)} / ${M.RIVALS.length}</b></div>
+    `;
+  }
+
+  ui.render = function () {
+    stopTimer();
+    renderStats();
+    const app = $("#app");
+    app.innerHTML = "";
+    if (M.engine.duel) renderDuel(app);
+    else renderHome(app);
+  };
+
+  /* ---------- home ---------- */
+  function renderHome(app) {
+    const s = M.engine.save;
+    const panel = el("div", "panel home-panel");
+
+    const hero = el("div", "hero");
+    hero.innerHTML = `
+      <div class="hero-portrait">${M.avatarSVG(M.engine.avatar(), { size: 116 })}</div>
+      <div class="hero-info">
+        <div class="sub">Your path</div>
+        <div class="hero-name">The Ascending Trial</div>
+        <div class="muted small">Defeat each rival to unlock the next gate and learn a new art. Techniques grow sharper with use.</div>
+      </div>
+      <div class="hero-side">
+        <button class="btn" id="customizeBtn">Customize Avatar</button>
+      </div>
+    `;
+    panel.appendChild(hero);
+    panel.appendChild(el("div", "divider"));
+
+    const list = el("div", "rivals");
+    M.RIVALS.forEach((r, i) => {
+      const unlocked = i < s.unlocked;
+      const defeated = i < s.unlocked - 1;
+      const next = i === s.unlocked - 1;
+      const card = el("div", "rival" + (unlocked ? "" : " locked") + (next ? " next" : ""));
+      card.innerHTML = `
+        <div class="portrait">${unlocked ? M.avatarSVG(r.avatar, { size: 92 }) : `<div class="portrait-veil">?</div>`}</div>
+        <div class="rival-body">
+          <div class="stage">STAGE ${i + 1}</div>
+          <div class="name">${unlocked ? r.name : "Sealed Gate"}</div>
+          <div class="title">${unlocked ? r.title : "Defeat the prior foe"}</div>
+          <div class="small muted">HP ${unlocked ? r.hp : "—"} · Qi ${unlocked ? r.qi : "—"} · ${unlocked ? r.techs.length : "?"} arts</div>
+          ${defeated ? `<div class="badge">DEFEATED</div>` : ""}
+          <div class="go">
+            <button class="btn ${next ? "primary" : ""}" ${unlocked ? "" : "disabled"} data-rival="${i}">
+              ${defeated ? "Duel Again" : next ? "Begin Duel" : "Locked"}
+            </button>
+          </div>
+        </div>
+      `;
+      const btn = card.querySelector("button");
+      if (unlocked) btn.addEventListener("click", () => M.engine.begin(i));
+      list.appendChild(card);
+    });
+    panel.appendChild(list);
+
+    const foot = el("div", "home-foot");
+    foot.innerHTML = `<button class="btn ghost" id="resetBtn">Reset Progress</button>`;
+    foot.querySelector("#resetBtn").addEventListener("click", () => {
+      if (confirm("Erase all progress and begin again?")) M.engine.reset();
+    });
+    panel.appendChild(foot);
+    app.appendChild(panel);
+
+    hero.querySelector("#customizeBtn").addEventListener("click", openCustomize);
+  }
+
+  function openCustomize() {
+    const a = M.engine.avatar();
+    const root = $("#overlayRoot");
+    const overlay = el("div", "overlay");
+    const card = el("div", "panel customize");
+    card.innerHTML = `
+      <div class="sub">Your avatar</div>
+      <div class="cust-preview" id="custPreview">${M.avatarSVG(a, { size: 140 })}</div>
+      <div class="cust-row" data-key="skin"><span>Skin</span><div class="swatches">${M.AVATAR_COLORS.skin.map(c => `<button class="sw" style="background:${c}" data-val="${c}"></button>`).join("")}</div></div>
+      <div class="cust-row" data-key="robe"><span>Robe</span><div class="swatches">${M.AVATAR_COLORS.robe.map(c => `<button class="sw" style="background:${c}" data-val="${c}"></button>`).join("")}</div></div>
+      <div class="cust-row" data-key="hair"><span>Hair</span><div class="swatches">${M.AVATAR_COLORS.hair.map(c => `<button class="sw" style="background:${c}" data-val="${c}"></button>`).join("")}</div></div>
+      <div class="cust-row" data-key="style"><span>Style</span>
+        <select id="custStyle">${["topknot", "long", "braid", "wild", "bald", "hood"].map(s => `<option ${a.style === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+      </div>
+      <div class="cust-row" data-key="accessory"><span>Band</span>
+        <select id="custAcc">${["none", "headband", "hat"].map(s => `<option ${a.accessory === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+      </div>
+      <div class="divider"></div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" id="custClose">Close</button>
+      </div>
+    `;
+    overlay.appendChild(card);
+    root.appendChild(overlay);
+
+    const draft = Object.assign({}, a);
+    card.querySelectorAll(".sw").forEach(sw => {
+      sw.addEventListener("click", () => {
+        const key = sw.closest(".cust-row").dataset.key;
+        draft[key] = sw.dataset.val;
+        card.querySelector("#custPreview").innerHTML = M.avatarSVG(draft, { size: 140 });
+      });
+    });
+    card.querySelector("#custStyle").addEventListener("change", e => {
+      draft.style = e.target.value;
+      card.querySelector("#custPreview").innerHTML = M.avatarSVG(draft, { size: 140 });
+    });
+    card.querySelector("#custAcc").addEventListener("change", e => {
+      draft.accessory = e.target.value;
+      card.querySelector("#custPreview").innerHTML = M.avatarSVG(draft, { size: 140 });
+    });
+    card.querySelector("#custClose").addEventListener("click", () => {
+      M.engine.save.avatar = draft;
+      M.engine.persist();
+      overlay.remove();
+      ui.render();
+    });
+  }
+
+  /* ---------- duel ---------- */
+  function renderDuel(app) {
+    const d = M.engine.duel;
+    const wrap = el("div");
+
+    const top = el("div", "row duel-top");
+    top.appendChild(fighterCard(d.player, "player", d.attacker === "player"));
+    const mid = el("div", "vs");
+    mid.textContent = "VS";
+    top.appendChild(mid);
+    top.appendChild(fighterCard(d.rival, "rival", d.attacker === "rival"));
+    wrap.appendChild(top);
+
+    const center = el("div", "panel");
+    center.style.marginTop = "14px";
+
+    if (d.phase === "choose" && d.attacker === "player") {
+      center.innerHTML = `
+        <div class="sub">Your turn to strike</div>
+        <div style="font-size:16px;font-weight:700;margin:4px 0 2px">Choose a technique to unleash.</div>
+        <div class="muted small">Qi empowers every art — spend it well.</div>`;
+      center.appendChild(techniqueGrid(d.player, id => M.engine.playerAttack(id)));
+    } else if (d.phase === "counter" && d.attacker === "rival") {
+      const t = M.TECH[d.pending];
+      const c = M.CATS[t.cat];
+      center.innerHTML = `
+        <div class="sub">Incoming technique — read it, then counter</div>
+        <div class="incoming">
+          <div class="mv" style="color:${c.color}">${c.icon} ${t.name}</div>
+          <div class="small muted" style="margin-top:4px">${catBadge(t.cat)} · power ${M.engine.techniqueView(d.pending).power}</div>
+          <div class="timer"><i id="timerFill"></i></div>
+          <div class="small muted" style="margin-top:6px"><span id="timerText">${M.engine.COUNTER_SECONDS}</span>s to answer</div>
+        </div>
+        <div class="small muted">Counter it with ${counterHint(t.cat)}</div>`;
+      center.appendChild(techniqueGrid(d.player, id => M.engine.playerCounter(id)));
+      startTimer();
+    } else if (d.phase === "counter") {
+      center.innerHTML = `<div class="muted">Your rival studies your move…</div>`;
+    } else if (d.phase === "resolve") {
+      center.innerHTML = `<div class="muted">Resolving…</div>`;
+    }
+
+    wrap.appendChild(center);
+    wrap.appendChild(logBox(d));
+    app.appendChild(wrap);
+
+    if (d.phase === "over") showResult(d);
+  }
+
+  function counterHint(cat) {
+    const b = M.CATS[M.BEATS[cat]];
+    return `<b style="color:${b.color}">${b.icon} ${b.name}</b>`;
+  }
+
+  function catBadge(cat) {
+    const c = M.CATS[cat];
+    return `<span class="dot" style="background:${c.color}"></span> ${c.icon} ${c.name}`;
+  }
+
+  function statusRow(f) {
+    const items = [];
+    if (f.guard > 0) items.push(`<span class="status guard">Guard</span>`);
+    if (f.focus > 0) items.push(`<span class="status focus">Focus</span>`);
+    if (f.bleed > 0) items.push(`<span class="status bleed">Bleed ${f.bleed}</span>`);
+    if (f.burn > 0) items.push(`<span class="status burn">Burn ${f.burn}</span>`);
+    if (f.weaken > 0) items.push(`<span class="status weaken">Weakened ${f.weaken}</span>`);
+    return items.join("");
+  }
+
+  function fighterCard(f, side, active) {
+    const card = el("div", "fighter grow" + (active ? " active" : ""));
+    const hpPct = Math.max(0, f.hp / f.maxHp * 100);
+    const qiPct = Math.max(0, f.qi / f.maxQi * 100);
+    card.innerHTML = `
+      <div class="fhead">
+        <div class="portrait small-portrait">${M.avatarSVG(f.avatar, { size: 62 })}</div>
+        <div class="fmeta">
+          <div class="fname">${f.name}</div>
+          <div class="fsub">${side === "player" ? "Challenger" : "Rival"}</div>
+          <div class="statuses">${statusRow(f)}</div>
+        </div>
+        ${active ? `<div class="badge acting">ACTING</div>` : ""}
+      </div>
+      <div class="barlabel"><span>HP</span><span>${f.hp} / ${f.maxHp}</span></div>
+      <div class="bar hp"><i style="width:${hpPct}%"></i></div>
+      <div class="barlabel"><span>Qi</span><span>${f.qi} / ${f.maxQi}</span></div>
+      <div class="bar qi"><i style="width:${qiPct}%"></i></div>
+    `;
+    return card;
+  }
+
+  function techniqueGrid(fighter, onPick) {
+    const grid = el("div", "techniques");
+    fighter.techs.forEach(id => {
+      const v = M.engine.techniqueView(id);
+      const c = M.CATS[v.cat];
+      const b = el("button", "tech");
+      b.disabled = fighter.qi < v.cost;
+      b.innerHTML = `
+        <span class="tname" style="color:${c.color}">${c.icon} ${v.name}${v.rank ? ` <span class="rank">+${v.rank}</span>` : ""}</span>
+        <span class="tmeta">${catBadge(v.cat)} <span>· ${v.cost} Qi · ${v.power} pwr</span></span>
+      `;
+      b.addEventListener("click", () => onPick(id));
+      grid.appendChild(b);
+    });
+    const breath = el("button", "tech breath-tech");
+    breath.innerHTML = `
+      <span class="tname" style="color:#9fe8c9">🌬 Steady Breath</span>
+      <span class="tmeta">Recover 22 Qi · no damage</span>`;
+    breath.addEventListener("click", () => onPick("__breath"));
+    grid.appendChild(breath);
+    return grid;
+  }
+
+  function logBox(d) {
+    const box = el("div", "log");
+    box.innerHTML = d.log.slice(-40).map(l => `<p class="${l.cls}">${l.html}</p>`).join("");
+    requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    return box;
+  }
+
+  function startTimer() {
+    const d = M.engine.duel;
+    d.deadline = Date.now() + M.engine.COUNTER_SECONDS * 1000;
+    const fill = document.querySelector("#timerFill");
+    const text = document.querySelector("#timerText");
+    stopTimer();
+    timer = setInterval(() => {
+      const dd = M.engine.duel;
+      if (!dd || dd.phase !== "counter" || dd.attacker !== "rival") { stopTimer(); return; }
+      const left = Math.max(0, dd.deadline - Date.now());
+      if (fill) fill.style.width = (left / (M.engine.COUNTER_SECONDS * 1000) * 100) + "%";
+      if (text) text.textContent = (left / 1000).toFixed(1);
+      if (left <= 0) { stopTimer(); M.engine.timeoutCounter(); }
+    }, 80);
+  }
+
+  /* ---------- result ---------- */
+  function showResult(d) {
+    const root = $("#overlayRoot");
+    root.innerHTML = "";
+    const win = d.result === "win";
+    const learned = d.learned ? M.engine.techniqueView(d.learned) : null;
+    const overlay = el("div", "overlay");
+    const card = el("div", "panel result-card");
+    card.innerHTML = `
+      <div class="result-seal">${win ? "勝" : "負"}</div>
+      <div class="sub">${win ? "Victory" : "Defeat"}</div>
+      <div class="result-title" style="color:${win ? "var(--gold)" : "#e6897f"}">
+        ${win ? "The Duel Is Yours" : "You Have Fallen"}
+      </div>
+      <div class="muted" style="line-height:1.6">
+        ${win ? `You bested <b>${d.rival.name}</b>. The martial forest takes note.`
+              : `<b>${d.rival.name}</b> proved the stronger this day. Your path continues.`}
+      </div>
+      ${learned ? `
+        <div class="divider"></div>
+        <div class="small muted">Technique learned</div>
+        <div class="learned" style="color:${M.CATS[learned.cat].color}">
+          ${M.CATS[learned.cat].icon} ${learned.name}
+        </div>
+        <div class="small muted">${catBadge(learned.cat)} · power ${learned.power} · ${learned.cost} Qi</div>` : ""}
+      <div class="divider"></div>
+      <button class="btn primary" id="continueBtn">Return to the Trial</button>
+    `;
+    overlay.appendChild(card);
+    root.appendChild(overlay);
+    card.querySelector("#continueBtn").addEventListener("click", () => {
+      root.innerHTML = "";
+      M.engine.leaveDuel();
+    });
+  }
+})();
