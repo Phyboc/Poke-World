@@ -315,6 +315,7 @@ window.M = window.M || {};
     const d = M.engine.duel;
     const meta = d.breakthrough ? { bg: "tribulation" } : (M.RIVALS[d.rivalIndex] || { bg: "pass" });
     const stage = el("div", "battle-stage bg-" + (meta.bg || "pass"));
+    if (!d.breakthrough && d.rival.phase > 0) stage.classList.add("enraged");
 
     stage.innerHTML = `
       <div class="bg-moon"></div>
@@ -376,8 +377,15 @@ window.M = window.M || {};
     const stance = M.STANCES[f.stance] || M.STANCES.balanced;
     const realm = side === "ally" && !M.engine.duel.breakthrough ? M.engine.realm().name : "";
     const flowColor = f.lastSchool && M.CATS[f.lastSchool] ? M.CATS[f.lastSchool].color : "#56b8c9";
+    const duel = M.engine.duel;
+    const meta = side === "foe" && !duel.breakthrough ? M.RIVALS[duel.rivalIndex] : null;
+    const totalPhases = meta && meta.phases ? meta.phases.length : 0;
+    const phase = f.phase || 0;
+    const pips = totalPhases
+      ? `<span class="phasepips">${Array.from({ length: totalPhases }, (_, i) => `<i class="${i < phase ? "lit" : ""}"></i>`).join("")}</span>`
+      : "";
     return `<div class="plate ${side}-plate">
-      <div class="plate-head"><span class="pname">${f.name}</span><span class="pstance">${stance.icon}</span></div>
+      <div class="plate-head"><span class="pname">${f.name} ${pips}</span><span class="pstance">${stance.icon}</span></div>
       ${realm ? `<div class="prealm">${realm}</div>` : ""}
       <div class="pbar hp"><i style="width:${hpPct}%"></i></div>
       <div class="pbar qi"><i style="width:${qiPct}%"></i></div>

@@ -324,6 +324,7 @@ window.M = window.M || {};
     };
     engine.duel.player.stance = engine.duel.stance;
     engine.duel.rival.stance = r.stance || "balanced";
+    engine.duel.rival.phase = 0;
     engine.duel.player.insight = 0;
     log(`The duel begins — <b>${r.name}</b> of ${r.title}.`, "gold");
     engine.onChange();
@@ -653,6 +654,7 @@ window.M = window.M || {};
     log(line, "");
 
     tickStatuses();
+    if (defender === d.rival) maybeBossPhase();
 
     if (defender.hp <= 0 || attacker.hp <= 0) {
       finish(defender.hp <= 0 ? (defender === d.player ? "loss" : "win") : (attacker === d.player ? "loss" : "win"));
@@ -660,6 +662,26 @@ window.M = window.M || {};
     }
 
     endTurn();
+  }
+
+  /* Bosses cross thresholds and change how they fight. */
+  function maybeBossPhase() {
+    const d = engine.duel;
+    if (!d || d.breakthrough) return;
+    const meta = M.RIVALS[d.rivalIndex];
+    const phases = meta && meta.phases;
+    if (!phases) return;
+    const r = d.rival;
+    const p = phases[r.phase || 0];
+    if (!p || r.hp <= 0 || r.hp > r.maxHp * p.at) return;
+    r.phase = (r.phase || 0) + 1;
+    if (p.name) r.name = p.name;
+    if (p.maxQi) { r.maxQi += p.maxQi; r.qi += p.maxQi; }
+    if (p.qi) r.qi = Math.min(r.maxQi, r.qi + p.qi);
+    if (p.stance) r.stance = p.stance;
+    if (p.techs) for (const id of p.techs) if (M.TECH[id] && !r.techs.includes(id)) r.techs.push(id);
+    log(p.line || `<b>${r.name}</b> enters a new phase.`, "gold");
+    engine.notify(`${r.name} enters a new phase.`);
   }
 
   function tickStatuses() {

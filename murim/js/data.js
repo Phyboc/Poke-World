@@ -98,6 +98,7 @@ M.RIVALS = [
     name: "Iron Monk", title: "Shaolin Wanderer", hp: 130, qi: 100, bg: "temple", stance: "guarded",
     techs: ["ironfist", "palmstrike", "crush", "goldenbell", "closewounds"],
     intro: "He tempers his body like steel and strikes like a falling wall.",
+    phases: [{ at: 0.5, name: "Iron Monk · Awakened", qi: 30, stance: "aggressive", techs: ["avalanche", "rootedstance"], line: "The monk exhales steam. His skin darkens like cooling iron — the awakening begins." }],
     avatar: { skin: "#c9a07a", hair: "#000000", robe: "#6b4a2b", style: "bald", accessory: "none", beard: "none", scar: false }
   },
   {
@@ -116,6 +117,7 @@ M.RIVALS = [
     name: "Crimson Swordsman", title: "Blood Plum Blossom", hp: 198, qi: 146, bg: "plum",
     techs: ["pierce", "whirlwind", "heavenedge", "flyingswallow", "plumrain", "swallowskim"],
     intro: "His blade leaves plum-red petals in the air and nothing else.",
+    phases: [{ at: 0.5, name: "Crimson Swordsman · Blood Frenzy", qi: 30, stance: "aggressive", techs: ["swordheart"], line: "Petals scatter as his blade drinks its own master's blood. The frenzy takes hold." }],
     avatar: { skin: "#d2a17c", hair: "#4a1212", robe: "#7a2222", style: "long", accessory: "headband", beard: "none", scar: true }
   },
   {
@@ -134,12 +136,17 @@ M.RIVALS = [
     name: "Sword Saint", title: "Frozen Peak", hp: 194, qi: 146, bg: "snow", stance: "aggressive",
     techs: ["swordheart", "plumrain", "heavenedge", "flyingswallow", "onepoint", "rootedstance", "cloudstep"],
     intro: "He has not drawn his sword in twenty years. It has not dulled.",
+    phases: [{ at: 0.55, name: "Sword Saint · Frozen Heart", qi: 35, stance: "aggressive", techs: ["rootedstance", "swordheart"], line: "Frost climbs the peak. The saint opens both eyes — the first time in twenty years." }],
     avatar: { skin: "#e3c8ae", hair: "#d8d8d8", robe: "#2b3d5c", style: "long", accessory: "none", beard: "long", scar: false }
   },
   {
     name: "Demon Cult Elder", title: "Final Trial", hp: 182, qi: 142, bg: "demon", stance: "balanced",
     techs: ["dragonfist", "buddhapalm", "deathtouch", "shadowblade", "heavenedge", "goldenbell", "ninebreath", "shadowstride"],
     intro: "The last gate of the trial. He has broken better fighters than you.",
+    phases: [
+      { at: 0.66, name: "Demon Elder · First Seal Broken", qi: 25, techs: ["shadowblade"], line: "The elder tears a paper seal from his chest. Black qi floods the arena." },
+      { at: 0.33, name: "Demon Elder · True Form", qi: 30, maxQi: 20, stance: "aggressive", techs: ["buddhapalm"], line: "The second seal breaks. What stands before you is no longer entirely a man." }
+    ],
     avatar: { skin: "#cbb096", hair: "#e8e3d6", robe: "#3a1220", style: "long", accessory: "none", beard: "long", scar: true }
   }
 ];
