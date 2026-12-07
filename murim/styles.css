@@ -123,6 +123,20 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .tech .tmeta{font-size:11px;color:var(--muted);margin-top:5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tech.breath-tech{border-style:dashed;background:#141c1b}
 .rank{font-size:10px;color:var(--gold)}
+.tech.support-tech{border-left:3px solid #3f7a74;background:#151f1f}
+.tech.support-tech:hover{background:#1c2a29}
+.kind{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#8fd8d0}
+.fx{font-size:10px;color:#d19a86;text-transform:uppercase;letter-spacing:.06em}
+.choices{display:grid;gap:9px;grid-template-columns:1fr 1fr;margin-top:10px}
+.choice{
+  text-align:left;border:1px solid var(--line);border-radius:11px;padding:12px;
+  background:#1b2233;color:var(--paper);cursor:pointer;transition:.15s;
+}
+.choice:hover{transform:translateY(-2px);border-color:var(--gold);background:#242d44}
+.choice-name{display:block;font-weight:800;font-size:14px}
+.choice-meta{display:block;font-size:11px;color:var(--muted);margin-top:5px}
+.draft{text-align:left}
+@media(max-width:520px){.choices{grid-template-columns:1fr}}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 .incoming{
   border:1px solid #a3483f;border-radius:12px;padding:14px;
@@ -164,5 +178,6 @@ select{background:#1b2233;color:var(--paper);border:1px solid var(--line);border
   h1{font-size:16px}
   .hero-side{width:100%}
   .hero-side .btn{width:100%}
+  .choices{grid-template-columns:1fr}
   .vs{display:none}
 }

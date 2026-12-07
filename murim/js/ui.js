@@ -245,16 +245,34 @@ window.M = window.M || {};
     return card;
   }
 
+  const FX_LABEL = { bleed: "bleed", burn: "burn", weaken: "weaken", drain: "drain", guardBreak: "pierces guard" };
+
+  function fxLabel(fx) { return FX_LABEL[fx] || fx; }
+
   function techniqueGrid(fighter, onPick) {
     const grid = el("div", "techniques");
     fighter.techs.forEach(id => {
       const v = M.engine.techniqueView(id);
+      const support = v.kind !== "attack";
       const c = M.CATS[v.cat];
-      const b = el("button", "tech");
+      const b = el("button", "tech" + (support ? " support-tech" : ""));
       b.disabled = fighter.qi < v.cost;
+
+      let meta;
+      if (support) {
+        const bits = [];
+        if (v.recover) bits.push(`+${v.recover} Qi`);
+        if (v.heal) bits.push(`+${v.heal} HP`);
+        if (v.kind === "guard") bits.push("guard");
+        if (v.kind === "focus") bits.push("empower");
+        meta = `<span class="kind">${v.kind}</span> <span>· ${v.cost} Qi · ${bits.join(" · ")}</span>`;
+      } else {
+        meta = `${catBadge(v.cat)} <span>· ${v.cost} Qi · ${v.power} pwr</span>${v.effect ? ` <span class="fx">${fxLabel(v.effect)}</span>` : ""}`;
+      }
+
       b.innerHTML = `
         <span class="tname" style="color:${c.color}">${c.icon} ${v.name}${v.rank ? ` <span class="rank">+${v.rank}</span>` : ""}</span>
-        <span class="tmeta">${catBadge(v.cat)} <span>· ${v.cost} Qi · ${v.power} pwr</span></span>
+        <span class="tmeta">${meta}</span>
       `;
       b.addEventListener("click", () => onPick(id));
       grid.appendChild(b);
@@ -292,11 +310,35 @@ window.M = window.M || {};
   }
 
   /* ---------- result ---------- */
+  function techniqueChoice(id, onClick) {
+    const v = M.engine.techniqueView(id);
+    const c = M.CATS[v.cat];
+    const support = v.kind !== "attack";
+    const bits = [];
+    if (support) {
+      if (v.recover) bits.push(`+${v.recover} Qi`);
+      if (v.heal) bits.push(`+${v.heal} HP`);
+      if (v.kind === "guard") bits.push("guard");
+      if (v.kind === "focus") bits.push("empower");
+    } else {
+      bits.push(`${v.power} pwr`, `${v.cost} Qi`);
+      if (v.effect) bits.push(fxLabel(v.effect));
+    }
+    const b = el("button", "choice");
+    b.innerHTML = `
+      <span class="choice-name" style="color:${c.color}">${c.icon} ${v.name}</span>
+      <span class="choice-meta">${support ? v.kind : c.name} · ${bits.join(" · ")}</span>
+    `;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
   function showResult(d) {
     const root = $("#overlayRoot");
     root.innerHTML = "";
     const win = d.result === "win";
-    const learned = d.learned ? M.engine.techniqueView(d.learned) : null;
+    const showDraft = win && d.choices && d.choices.length && !d.chosen;
+    const chosen = d.chosen ? M.engine.techniqueView(d.chosen) : null;
     const overlay = el("div", "overlay");
     const card = el("div", "panel result-card");
     card.innerHTML = `
@@ -309,21 +351,40 @@ window.M = window.M || {};
         ${win ? `You bested <b>${d.rival.name}</b>. The martial forest takes note.`
               : `<b>${d.rival.name}</b> proved the stronger this day. Your path continues.`}
       </div>
-      ${learned ? `
-        <div class="divider"></div>
-        <div class="small muted">Technique learned</div>
-        <div class="learned" style="color:${M.CATS[learned.cat].color}">
-          ${M.CATS[learned.cat].icon} ${learned.name}
-        </div>
-        <div class="small muted">${catBadge(learned.cat)} · power ${learned.power} · ${learned.cost} Qi</div>` : ""}
-      <div class="divider"></div>
-      <button class="btn primary" id="continueBtn">Return to the Trial</button>
     `;
-    overlay.appendChild(card);
-    root.appendChild(overlay);
-    card.querySelector("#continueBtn").addEventListener("click", () => {
+
+    if (showDraft) {
+      const box = el("div", "draft");
+      box.innerHTML = `<div class="divider"></div><div class="sub">Choose one art to learn</div>`;
+      const grid = el("div", "choices");
+      d.choices.forEach(id => grid.appendChild(techniqueChoice(id, () => M.engine.chooseLearn(id))));
+      box.appendChild(grid);
+      card.appendChild(box);
+    } else if (chosen) {
+      const box = el("div", "draft");
+      box.innerHTML = `<div class="divider"></div>
+        <div class="small muted">Technique learned</div>
+        <div class="learned" style="color:${M.CATS[chosen.cat].color}">${M.CATS[chosen.cat].icon} ${chosen.name}</div>
+        <div class="small muted">${catBadge(chosen.cat)} · ${chosen.kind === "attack" ? `power ${chosen.power} · ${chosen.cost} Qi` : `${chosen.kind} · ${chosen.cost} Qi`}</div>`;
+      card.appendChild(box);
+    } else if (win) {
+      const box = el("div", "draft");
+      box.innerHTML = `<div class="divider"></div><div class="small muted">Every art within your reach is already known.</div>`;
+      card.appendChild(box);
+    }
+
+    const foot = el("div", "divider");
+    card.appendChild(foot);
+    const cont = el("button", "btn primary", "Return to the Trial");
+    cont.id = "continueBtn";
+    if (showDraft) cont.disabled = true;
+    cont.addEventListener("click", () => {
       root.innerHTML = "";
       M.engine.leaveDuel();
     });
+    card.appendChild(cont);
+
+    overlay.appendChild(card);
+    root.appendChild(overlay);
   }
 })();

@@ -19,7 +19,7 @@ window.M = window.M || {};
       version: 2,
       wins: 0, losses: 0,
       unlocked: 1,
-      learned: ["slash", "ironfist", "palmstrike"],
+      learned: M.STARTING.slice(),
       mastery: {},
       avatar: Object.assign({}, M.DEFAULT_AVATAR)
     };
@@ -35,9 +35,7 @@ window.M = window.M || {};
     if (Number.isFinite(raw.unlocked)) out.unlocked = Math.max(1, Math.min(M.RIVALS.length, raw.unlocked));
     if (Array.isArray(raw.learned)) {
       out.learned = raw.learned.filter(id => M.TECH[id]);
-      if (!out.learned.includes("slash")) out.learned.unshift("slash");
-      if (!out.learned.includes("ironfist")) out.learned.push("ironfist");
-      if (!out.learned.includes("palmstrike")) out.learned.push("palmstrike");
+      for (const id of M.STARTING) if (!out.learned.includes(id)) out.learned.push(id);
     }
     if (raw.mastery && typeof raw.mastery === "object") {
       for (const id of Object.keys(raw.mastery)) {
@@ -74,25 +72,35 @@ window.M = window.M || {};
     return Object.assign({}, M.DEFAULT_AVATAR, engine.save.avatar);
   };
 
-  /* ---------- helpers ---------- */
-  function powerOf(id) {
-    const t = M.TECH[id];
-    if (!t) return 0;
+  /* ---------- technique helpers ---------- */
+  function rankOf(id) {
     const uses = engine.save.mastery[id] || 0;
-    const rank = Math.min(3, Math.floor(uses / 4));
-    return t.power * (1 + 0.06 * rank);
+    return Math.min(3, Math.floor(uses / 4));
   }
 
-  function techniqueView(id) {
+  function powerOf(id) {
     const t = M.TECH[id];
-    const uses = engine.save.mastery[id] || 0;
-    return {
-      id, name: t.name, cat: t.cat, cost: t.cost,
-      power: Math.round(powerOf(id)),
-      rank: Math.min(3, Math.floor(uses / 4))
-    };
+    if (!t || !t.power) return 0;
+    return t.power * (1 + 0.06 * rankOf(id));
   }
-  engine.techniqueView = techniqueView;
+
+  engine.techniqueView = function (id) {
+    const t = M.TECH[id];
+    return {
+      id,
+      name: t.name,
+      cat: t.cat,
+      kind: t.kind || "attack",
+      cost: t.cost,
+      power: Math.round(powerOf(id)),
+      recover: t.recover || 0,
+      heal: t.heal || 0,
+      effect: t.effect || null,
+      rank: rankOf(id)
+    };
+  };
+
+  function isSupport(t) { return (t.kind || "attack") !== "attack"; }
 
   function log(html, cls) {
     engine.duel.log.push({ html, cls: cls || "" });
@@ -104,6 +112,26 @@ window.M = window.M || {};
       techs: techs.slice(), avatar,
       guard: 0, focus: 0, bleed: 0, burn: 0, weaken: 0
     };
+  }
+
+  function useSupport(fighter, id) {
+    const t = M.TECH[id];
+    if (t.recover) fighter.qi = Math.min(fighter.maxQi, fighter.qi + t.recover);
+    if (t.heal) fighter.hp = Math.min(fighter.maxHp, fighter.hp + t.heal);
+    if (t.guard) fighter.guard = Math.max(fighter.guard, t.guard);
+    if (t.focus) fighter.focus = 1;
+    if (t.cleanse) { fighter.bleed = 0; fighter.burn = 0; }
+  }
+
+  function supportText(id) {
+    const t = M.TECH[id];
+    const bits = [];
+    if (t.recover) bits.push(`+${t.recover} Qi`);
+    if (t.heal) bits.push(`+${t.heal} HP`);
+    if (t.guard) bits.push("brace for the next blow");
+    if (t.focus) bits.push("next strike empowered");
+    if (t.cleanse) bits.push("debuffs cleansed");
+    return bits.join(" · ");
   }
 
   /* ---------- duel ---------- */
@@ -119,7 +147,8 @@ window.M = window.M || {};
       deadline: 0,
       log: [],
       result: null,
-      learned: null
+      choices: null,
+      chosen: null
     };
     log(`The duel begins — <b>${r.name}</b> of ${r.title}.`, "gold");
     engine.onChange();
@@ -132,13 +161,21 @@ window.M = window.M || {};
     if (id === "__breath") {
       d.player.qi = Math.min(d.player.maxQi, d.player.qi + 22);
       log(`You settle your breathing. <span class="good">+22 Qi</span>`, "good");
-      d.attacker = "rival"; d.phase = "choose";
-      engine.onChange();
-      setTimeout(rivalAttack, 500);
+      endTurn();
       return;
     }
     const t = M.TECH[id];
     if (!t || d.player.qi < t.cost) return;
+
+    if (isSupport(t)) {
+      d.player.qi -= t.cost;
+      useSupport(d.player, id);
+      bumpMastery(id);
+      log(`You use <b>${t.name}</b> — <span class="good">${supportText(id)}</span>`, "good");
+      endTurn();
+      return;
+    }
+
     d.pending = id;
     d.phase = "counter";
     engine.onChange();
@@ -160,16 +197,40 @@ window.M = window.M || {};
     resolve(pick);
   };
 
+  function endTurn() {
+    const d = engine.duel;
+    d.attacker = d.attacker === "player" ? "rival" : "player";
+    d.pending = null;
+    d.phase = "choose";
+    engine.persist();
+    engine.onChange();
+    if (d.attacker === "rival") setTimeout(rivalAttack, 600);
+  }
+
   function rivalAttack() {
     const d = engine.duel;
     if (!d || d.phase !== "choose" || d.attacker !== "rival") return;
     const r = d.rival;
-    const options = r.techs.filter(id => M.TECH[id].cost <= r.qi);
+
+    /* wounded rivals may stop to heal */
+    const healIds = r.techs.filter(id => M.TECH[id].kind === "heal" && r.qi >= M.TECH[id].cost);
+    if (r.hp < r.maxHp * 0.35 && healIds.length && Math.random() < 0.55) {
+      const id = healIds[0];
+      r.qi -= M.TECH[id].cost;
+      useSupport(r, id);
+      log(`<b>${r.name}</b> uses ${M.TECH[id].name} — <span class="good">${supportText(id)}</span>`, "good");
+      endTurn();
+      return;
+    }
+
+    const options = r.techs.filter(id => {
+      const t = M.TECH[id];
+      return !isSupport(t) && t.cost <= r.qi;
+    });
     if (!options.length) {
       r.qi = Math.min(r.maxQi, r.qi + 22);
       log(`<b>${r.name}</b> gathers Qi.`, "gold");
-      d.attacker = "player"; d.phase = "choose";
-      engine.onChange();
+      endTurn();
       return;
     }
     const pick = weightedPick(options, id => {
@@ -184,10 +245,14 @@ window.M = window.M || {};
   function rivalCounter(atkId) {
     const d = engine.duel;
     if (!d || d.phase !== "counter" || d.attacker !== "player") return;
-    if (atkId === "__breath") { d.attacker = "rival"; d.phase = "choose"; engine.onChange(); return; }
+    if (atkId === "__breath") { endTurn(); return; }
     const atk = M.TECH[atkId];
     const r = d.rival;
-    const counters = r.techs.filter(id => M.BEATS[M.TECH[id].cat] === atk.cat && M.TECH[id].cost <= r.qi);
+
+    const counters = r.techs.filter(id => {
+      const t = M.TECH[id];
+      return !isSupport(t) && M.BEATS[t.cat] === atk.cat && t.cost <= r.qi;
+    });
     let pick;
     if (counters.length && Math.random() < 0.72) {
       pick = counters[Math.floor(Math.random() * counters.length)];
@@ -209,23 +274,27 @@ window.M = window.M || {};
 
     let defTech = defId && defId !== "__breath" ? M.TECH[defId] : null;
     let countered = false;
+    let mitigate = 1;
+
     if (defTech) {
       if (defender.qi >= defTech.cost) {
         defender.qi -= defTech.cost;
-        countered = M.BEATS[defTech.cat] === atkTech.cat;
+        if (isSupport(defTech)) {
+          useSupport(defender, defId);
+          mitigate = M.TECH[defId].mitigate != null ? M.TECH[defId].mitigate : 1;
+          if (defender === d.player) bumpMastery(defId);
+        } else {
+          countered = M.BEATS[defTech.cat] === atkTech.cat;
+          if (defender === d.player) bumpMastery(defId);
+        }
       } else {
         defTech = null;
       }
     }
 
-    /* track mastery for the player */
-    if (d.attacker === "player") {
-      engine.save.mastery[atkId] = (engine.save.mastery[atkId] || 0) + 1;
-    }
-    if (defId && defId !== "__breath" && d.attacker === "rival" && defender === d.player) {
-      engine.save.mastery[defId] = (engine.save.mastery[defId] || 0) + 1;
-    }
+    if (attacker === d.player) bumpMastery(atkId);
 
+    const guardBreak = atkTech.effect === "guardBreak";
     const qFactor = attacker.qi / attacker.maxQi;
     let dmg, fizzle = false;
     if (attacker.qi < atkTech.cost) {
@@ -236,38 +305,76 @@ window.M = window.M || {};
       if (countered) dmg *= 0.35;
       if (attacker.weaken > 0) dmg *= 0.75;
       if (attacker.focus > 0) { dmg *= 1.5; attacker.focus = 0; }
-      if (defender.guard > 0) { dmg *= 0.45; defender.guard = 0; }
+      if (defender.guard > 0 && !guardBreak) { dmg *= 0.45; defender.guard = 0; }
+      dmg *= mitigate;
       dmg = Math.max(1, Math.round(dmg));
     }
 
     defender.hp = Math.max(0, defender.hp - dmg);
     defender.qi = Math.min(defender.maxQi, defender.qi + 6);
 
+    /* on-hit effects */
+    if (!fizzle) {
+      if (atkTech.effect === "bleed") defender.bleed = Math.max(defender.bleed, 3);
+      if (atkTech.effect === "burn") defender.burn = Math.max(defender.burn, 3);
+      if (atkTech.effect === "weaken") defender.weaken = Math.max(defender.weaken, 3);
+      if (atkTech.effect === "drain") attacker.hp = Math.min(attacker.maxHp, attacker.hp + Math.round(dmg * 0.35));
+    }
+
     const ac = M.CATS[atkTech.cat];
-    let line = `<b>${attacker.name}</b> strikes with <span style="color:${ac.color}">${ac.icon} ${atkTech.name}</span> — `;
+    const youAtk = attacker === d.player;
+    const youDef = defender === d.player;
+    let line = `<b>${attacker.name}</b> ${youAtk ? "strike" : "strikes"} with <span style="color:${ac.color}">${ac.icon} ${atkTech.name}</span> — `;
     if (fizzle) {
       line += `<span class="bad">Qi spent! Fizzled for ${dmg}.</span>`;
+    } else if (defTech && isSupport(defTech)) {
+      line += `<b>${defender.name}</b> ${youDef ? "brace" : "braces"} with ${defTech.name} (${supportText(defId)}) — <span class="bad">${dmg} dmg.</span>`;
     } else if (countered) {
       const dc = M.CATS[defTech.cat];
-      line += `<b>${defender.name}</b> reads it with <span style="color:${dc.color}">${dc.icon} ${defTech.name}</span> — <span class="good">countered! ${dmg} dmg.</span>`;
+      line += `<b>${defender.name}</b> ${youDef ? "read" : "reads"} it with <span style="color:${dc.color}">${dc.icon} ${defTech.name}</span> — <span class="good">countered! ${dmg} dmg.</span>`;
     } else {
       line += defTech
-        ? `<b>${defender.name}</b> answers with ${defTech.name}, but it is not a counter — <span class="bad">${dmg} dmg.</span>`
+        ? `<b>${defender.name}</b> ${youDef ? "answer" : "answers"} with ${defTech.name}, but it is not a counter — <span class="bad">${dmg} dmg.</span>`
         : `<span class="bad">${dmg} dmg.</span>`;
     }
     log(line, "");
+
+    tickStatuses();
 
     if (defender.hp <= 0 || attacker.hp <= 0) {
       finish(defender.hp <= 0 ? (defender === d.player ? "loss" : "win") : (attacker === d.player ? "loss" : "win"));
       return;
     }
 
-    d.attacker = d.attacker === "player" ? "rival" : "player";
-    d.pending = null;
-    d.phase = "choose";
-    engine.persist();
-    engine.onChange();
-    if (d.attacker === "rival") setTimeout(rivalAttack, 700);
+    endTurn();
+  }
+
+  function tickStatuses() {
+    const d = engine.duel;
+    for (const f of [d.player, d.rival]) {
+      if (f.hp <= 0) continue;
+      if (f.bleed > 0) { f.hp = Math.max(0, f.hp - 4); f.bleed--; log(`<b>${f.name}</b> bleeds for <span class="bad">4</span>.`, "bad"); }
+      if (f.burn > 0) { f.hp = Math.max(0, f.hp - 5); f.burn--; log(`<b>${f.name}</b> burns for <span class="bad">5</span>.`, "bad"); }
+      if (f.weaken > 0) f.weaken--;
+    }
+  }
+
+  function bumpMastery(id) {
+    engine.save.mastery[id] = (engine.save.mastery[id] || 0) + 1;
+  }
+
+  function draftChoices(n) {
+    const maxTier = Math.min(3, Math.floor((engine.save.unlocked - 1) / 3) + 1);
+    const pool = Object.keys(M.TECH).filter(id =>
+      !engine.save.learned.includes(id) &&
+      !M.STARTING.includes(id) &&
+      (M.TECH[id].tier || 1) <= maxTier
+    );
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, n);
   }
 
   function finish(result) {
@@ -276,21 +383,25 @@ window.M = window.M || {};
     d.phase = "over";
     if (result === "win") {
       engine.save.wins++;
-      let learned = null;
-      for (const id of M.LEARN_ORDER) {
-        if (!engine.save.learned.includes(id)) { engine.save.learned.push(id); learned = id; break; }
-      }
       if (d.rivalIndex + 1 >= engine.save.unlocked && d.rivalIndex + 1 < M.RIVALS.length) {
         engine.save.unlocked = Math.max(engine.save.unlocked, d.rivalIndex + 2);
       }
-      engine.save.mastery = engine.save.mastery || {};
-      d.learned = learned;
+      d.choices = draftChoices(2);
     } else {
       engine.save.losses++;
     }
     engine.persist();
     engine.onChange();
   }
+
+  engine.chooseLearn = function (id) {
+    const d = engine.duel;
+    if (!d || !d.choices || !d.choices.includes(id)) return;
+    if (!engine.save.learned.includes(id)) engine.save.learned.push(id);
+    d.chosen = id;
+    engine.persist();
+    engine.onChange();
+  };
 
   engine.leaveDuel = function () {
     engine.duel = null;
