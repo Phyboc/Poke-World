@@ -28,6 +28,7 @@ window.M = window.M || {};
       sectPoints: 0,
       sectNodes: [],
       manuals: [],
+      items: {},
       shopCycle: -1,
       shopIds: [],
       majorFails: 0,
@@ -66,6 +67,12 @@ window.M = window.M || {};
       out.sectNodes = raw.sectNodes.filter(id => M.SECTS[out.sect].nodes.some(n => n.id === id));
     }
     if (Array.isArray(raw.manuals)) out.manuals = raw.manuals.filter(id => M.TECH[id]);
+    if (raw.items && typeof raw.items === "object" && !Array.isArray(raw.items)) {
+      for (const id of Object.keys(raw.items)) {
+        const held = Math.floor(raw.items[id]);
+        if (id && Number.isFinite(held) && held > 0) out.items[id] = Math.min(M.ITEM.maxStack, held);
+      }
+    }
     if (Number.isFinite(raw.shopCycle)) out.shopCycle = raw.shopCycle;
     if (Array.isArray(raw.shopIds)) out.shopIds = raw.shopIds.filter(id => M.TECH[id]);
     if (Number.isFinite(raw.majorFails)) out.majorFails = Math.max(0, raw.majorFails);
@@ -1068,6 +1075,38 @@ window.M = window.M || {};
     engine.persist();
     engine.onChange();
     return { ok: true, name: t.name, gain: s.prof[id] - before, prof: s.prof[id], cost, cd: engine.techCooldown(id) };
+  };
+
+  /* ---------- items ---------- */
+  /* The inventory is a plain map of item id → count; ids belong to the system that issues them. */
+  engine.itemCount = function (id) {
+    const held = (engine.save.items || {})[id];
+    return Number.isFinite(held) ? Math.max(0, Math.floor(held)) : 0;
+  };
+
+  engine.addItem = function (id, count) {
+    const s = engine.save;
+    const n = Math.floor(count == null ? 1 : count);
+    if (!id || !Number.isFinite(n) || n <= 0) return 0;
+    s.items = s.items || {};
+    const before = engine.itemCount(id);
+    s.items[id] = Math.min(M.ITEM.maxStack, before + n);
+    engine.persist();
+    return s.items[id] - before;
+  };
+
+  /* Returns { ok, left }; nothing is removed when the count is short. */
+  engine.takeItem = function (id, count) {
+    const s = engine.save;
+    const n = Math.floor(count == null ? 1 : count);
+    const held = engine.itemCount(id);
+    if (!id || !Number.isFinite(n) || n <= 0) return { ok: false, msg: "Nothing to take." };
+    if (held < n) return { ok: false, msg: `You hold ${held} of that item.` };
+    s.items = s.items || {};
+    s.items[id] = held - n;
+    if (!s.items[id]) delete s.items[id];
+    engine.persist();
+    return { ok: true, left: s.items[id] || 0 };
   };
 
   /* ---------- save transfer ---------- */
