@@ -274,6 +274,9 @@ M.MANUAL = { slots: 3, basePrice: 26, tierPrice: 22, moveExtra: 10 };
 /* Items: one generic inventory. Ids are defined by whichever system issues them. */
 M.ITEM = { maxStack: 99 };
 
+/* Screens the router can show outside a duel. Implementations live in js/views.js. */
+M.VIEWS = ["home"];
+
 /* Every art has a turn cooldown; repeated use builds proficiency that shortens it. */
 M.COOLDOWN = {
   byTier: { 1: 2, 2: 3, 3: 4 },

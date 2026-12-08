@@ -34,6 +34,7 @@ window.M = window.M || {};
       majorFails: 0,
       tokens: 0,
       tutorialSeen: false,
+      view: "home",
       breakthroughs: 0,
       learned: M.STARTING.slice(),
       mastery: {},
@@ -78,6 +79,7 @@ window.M = window.M || {};
     if (Number.isFinite(raw.majorFails)) out.majorFails = Math.max(0, raw.majorFails);
     if (Number.isFinite(raw.tokens)) out.tokens = Math.max(0, Math.floor(raw.tokens));
     if (raw.tutorialSeen === true) out.tutorialSeen = true;
+    if (M.VIEWS.includes(raw.view)) out.view = raw.view;
     if (Number.isFinite(raw.breakthroughs)) out.breakthroughs = raw.breakthroughs;
     if (Array.isArray(raw.learned)) {
       out.learned = raw.learned.filter(id => M.TECH[id]);

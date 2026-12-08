@@ -1,0 +1,393 @@
+/* Non-duel screens. Every entry in M.views is a function of the app container. */
+window.M = window.M || {};
+(function () {
+  "use strict";
+  const M = window.M;
+  const views = M.views = {};
+
+  /* ui.js owns the DOM helpers; look them up at call time so load order stays free. */
+  const el = function (tag, cls, html) { return M.ui.el(tag, cls, html); };
+  const toast = function (msg) { M.ui.toast(msg); };
+
+  /* ---------- home ---------- */
+  views.home = function (app) {
+    const s = M.engine.save;
+    const panel = el("div", "panel home-panel");
+    homeHero(panel, s);
+    panel.appendChild(el("div", "divider"));
+    homeBreakthrough(panel, s);
+    homeToken(panel, s);
+    homeMoves(panel, s);
+    homeYard(panel, s);
+    homeFace(panel, s);
+    homeSect(panel, s);
+    homeShop(panel, s);
+    homeLibrary(panel, s);
+    homeRivals(panel, s);
+    homeFoot(panel, s);
+    app.appendChild(panel);
+  };
+
+  function homeHero(panel, s) {
+    const realm = M.realmAt(s.realmLevel);
+    const need = M.xpNeeded(s.realmLevel);
+    const maxed = s.realmLevel >= M.MAX_LEVEL;
+    const xpPct = maxed ? 100 : Math.min(100, s.xp / need * 100);
+    const hero = el("div", "hero");
+    hero.innerHTML = `
+      <div class="hero-portrait">${M.avatarSVG(M.engine.avatar(), { size: 116 })}</div>
+      <div class="hero-info">
+        <div class="sub">Your path</div>
+        <div class="hero-name">${realm.name}</div>
+        <div class="xp-row">
+          <div class="bar xp"><i style="width:${xpPct}%"></i></div>
+          <div class="xp-text small muted">${maxed ? "Peak of the mortal path" : realm.atGate ? `${s.xp} / ${need} XP · major gate` : `${s.xp} / ${need} XP`}</div>
+        </div>
+        <div class="muted small">${maxed ? "No further realm remains." : realm.atGate ? "Every minor stage is complete. The major breakthrough is ready." : `Next: ${M.realmAt(s.realmLevel + 1).name} · win duels to gather experience.`}</div>
+      </div>
+      <div class="hero-side">
+        <button class="btn" id="customizeBtn">Customize Avatar</button>
+      </div>
+    `;
+    panel.appendChild(hero);
+    hero.querySelector("#customizeBtn").addEventListener("click", openCustomize);
+  }
+
+  function homeBreakthrough(panel, s) {
+    if (!M.engine.canBreakthrough()) return;
+    const next = M.realmAt(s.realmLevel + 1);
+    const fails = s.majorFails || 0;
+    const bt = el("div", "breakthrough");
+    bt.innerHTML = `
+      <div>
+        <div class="sub">Major breakthrough ready</div>
+        <div class="bt-title">${next.majorName} · ${next.minorName}</div>
+        <div class="small muted">All minor stages complete. Face your inner demon to enter ${next.majorName}.${fails ? ` Past attempts: ${fails} — demon ${Math.min(48, fails * 8)}% weaker, +${Math.min(50, fails * 10)}% insight.` : ""}</div>
+      </div>
+      <button class="btn gold" id="btBtn">Face the Tribulation</button>
+    `;
+    bt.querySelector("#btBtn").addEventListener("click", () => M.engine.beginBreakthrough());
+    panel.appendChild(bt);
+  }
+
+  function homeToken(panel, s) {
+    if (!((s.tokens || 0) > 0)) return;
+    const usable = M.engine.canBreakthrough();
+    const tk = el("div", "token-card");
+    tk.innerHTML = `
+      <div>
+        <div class="sub">Rare treasure</div>
+        <div class="bt-title">${M.TOKEN.name} ×${s.tokens}</div>
+        <div class="small muted">${M.TOKEN.desc}</div>
+      </div>
+      <button class="btn gold" id="tokenBtn" ${usable ? "" : "disabled"}>Consume Token</button>
+    `;
+    tk.querySelector("#tokenBtn").addEventListener("click", () => {
+      const res = M.engine.useToken();
+      if (!res.ok) toast(res.msg);
+    });
+    panel.appendChild(tk);
+  }
+
+  function homeMoves(panel, s) {
+    const moves = s.learned.filter(id => M.TECH[id] && M.TECH[id].kind === "move");
+    if (!moves.length) return;
+    const mv = el("div", "move-card");
+    mv.innerHTML = `
+      <div class="sub">Movement arts · passive dodge</div>
+      <div class="move-list">
+        ${moves.map(id => {
+          const v = M.engine.techniqueView(id);
+          return `<div class="move-row"><span class="move-name">${M.TECH[id].name}</span><span class="move-tier">tier ${M.TECH[id].tier || 1}</span><span class="move-rank">rank ${v.rank}/3</span></div>`;
+        }).join("")}
+      </div>
+      <div class="small muted">Dodge is offered whenever a rival strikes; the chance rises with each art's rank and tier, and falls against swift opponents.</div>`;
+    panel.appendChild(mv);
+  }
+
+  function homeYard(panel, s) {
+    const yardMoves = s.learned.filter(id => M.TECH[id] && M.TECH[id].kind === "move");
+    if (!yardMoves.length) return;
+    const trainBonus = M.engine.sectBonuses().moveTrain || 0;
+    const yard = el("div", "yard-card");
+    yard.innerHTML = `
+      <div class="yard-head"><span class="sub">Training yard</span><span class="small muted">${s.drills || 0} sessions · ${s.coins || 0} coins</span></div>
+      <div class="small muted">Each drill adds ${1 + trainBonus} mastery to one chosen art — pick the art you actually want to rank. Every victory grants ${M.TRAINING.perWin} sessions.</div>
+      <div class="yard-list">${yardMoves.map(id => {
+        const v = M.engine.techniqueView(id);
+        const maxed = v.rank >= 3;
+        const uses = (s.mastery[id] || 0) % 4;
+        const cost = M.engine.drillCost(id);
+        const can = !maxed && (s.drills || 0) > 0 && (s.coins || 0) >= cost;
+        const action = maxed
+          ? `<span class="sect-owned">Max rank</span>`
+          : `<button class="btn" data-drill="${id}" ${can ? "" : "disabled"}>${cost} coins</button>`;
+        return `<div class="yard-row"><div class="yard-body"><div class="yard-name">${M.TECH[id].name}</div>
+          <div class="small muted">rank ${v.rank}/3 · ${maxed ? "mastered" : `${uses}/4 to next rank`}</div></div>${action}</div>`;
+      }).join("")}</div>`;
+    yard.querySelectorAll("[data-drill]").forEach(b => b.addEventListener("click", () => {
+      const res = M.engine.trainMovement(b.dataset.drill);
+      toast(res.ok ? `${res.name}: +${res.gain} mastery${res.rankUp ? ` — rank ${res.rank}` : ""}.` : res.msg);
+    }));
+    panel.appendChild(yard);
+  }
+
+  function homeFace(panel, s) {
+    const face = s.face || 0;
+    const faceRank = M.engine.faceRank();
+    const nextRank = M.FACE_RANKS.find(r => r.at > face);
+    const faceCard = el("div", "face-card");
+    faceCard.innerHTML = `
+      <div class="face-head"><span class="sub">Face · ${faceRank.name}</span><span class="small muted">${face} / ${M.FACE.max}</span></div>
+      <div class="pbar flow face-bar"><i style="width:${face}%;background:linear-gradient(90deg,#c9a24a,#f2d98c)"></i></div>
+      <div class="small muted">${faceRank.discount}% manual discount · +${faceRank.purse}% duel purse${nextRank ? ` · next rank at ${nextRank.at}` : " · the forest knows your name"}</div>`;
+    panel.appendChild(faceCard);
+  }
+
+  function homeSect(panel, s) {
+    const sect = s.sect ? M.SECTS[s.sect] : null;
+    const sectCard = el("div", "sect-card");
+    if (!sect) {
+      sectCard.innerHTML = `
+        <div class="sub">Choose a sect</div>
+        <div class="small muted">A sect is a permanent path. Joining grants its opening art and one lesson point; every victory earns another.</div>
+        <div class="sect-grid">${Object.keys(M.SECTS).map(id => {
+          const st = M.SECTS[id];
+          return `<button class="sect-opt" data-sect="${id}">
+            <span class="sect-icon">${st.icon}</span>
+            <span class="sect-name">${st.name}</span>
+            <span class="sect-blurb">${st.blurb}</span>
+            <span class="sect-starter">Opening art: ${M.TECH[st.starter].name}</span>
+          </button>`;
+        }).join("")}</div>`;
+      sectCard.querySelectorAll("[data-sect]").forEach(b => b.addEventListener("click", () => {
+        const id = b.dataset.sect;
+        if (!confirm(`Join the ${M.SECTS[id].name}? Your sect choice is permanent.`)) return;
+        const res = M.engine.joinSect(id);
+        toast(res.ok ? `You join the ${M.SECTS[id].name}.` : res.msg);
+      }));
+    } else {
+      const owned = s.sectNodes || [];
+      sectCard.innerHTML = `
+        <div class="sect-head"><span class="sub">${sect.icon} ${sect.name}</span><span class="small muted">${s.sectPoints || 0} lesson point${(s.sectPoints || 0) === 1 ? "" : "s"}</span></div>
+        <div class="small muted">${sect.blurb}</div>
+        <div class="sect-nodes">${sect.nodes.map((n, i) => {
+          const has = owned.includes(n.id);
+          const prev = i === 0 || owned.includes(sect.nodes[i - 1].id);
+          const avail = !has && prev && (s.sectPoints || 0) > 0;
+          const action = has
+            ? `<span class="sect-owned">Learned</span>`
+            : `<button class="btn" data-node="${n.id}" ${avail ? "" : "disabled"}>${prev ? "1 point" : "Locked"}</button>`;
+          return `<div class="sect-node${has ? " owned" : ""}"><div class="sect-node-body"><div class="sect-node-name">${n.name}</div><div class="small muted">${n.desc}</div></div>${action}</div>`;
+        }).join("")}</div>`;
+      sectCard.querySelectorAll("[data-node]").forEach(b => b.addEventListener("click", () => {
+        const res = M.engine.buySectNode(b.dataset.node);
+        toast(res.ok ? `Learned ${res.node.name}.` : res.msg);
+      }));
+    }
+    panel.appendChild(sectCard);
+  }
+
+  function homeShop(panel, s) {
+    const offers = M.engine.manualOffers();
+    const shop = el("div", "shop-card");
+    shop.innerHTML = `
+      <div class="shop-head"><span class="sub">Wandering peddler · manuals</span><span class="small muted">Coins ${s.coins || 0}</span></div>
+      <div class="small muted">Scarce copies of arts the draft may never offer you. Stock changes after every victory.</div>
+      <div class="shop-list">
+        ${offers.map(o => {
+          const t = M.TECH[o.id];
+          const c = M.CATS[t.cat];
+          const kind = t.kind === "move" ? "movement art" : t.kind && t.kind !== "attack" ? t.kind : `${t.power} pwr`;
+          return `<div class="shop-row">
+            <div class="shop-meta"><div class="shop-name" style="color:${c.color}">${c.icon} ${t.name}</div>
+            <div class="small muted">tier ${t.tier || 1} · ${kind}</div></div>
+            <button class="btn" data-buy="${o.id}" ${(s.coins || 0) < o.price ? "disabled" : ""}>${o.price} coins</button>
+          </div>`;
+        }).join("") || `<div class="small muted">The peddler's mat is bare — every art within reach is already yours.</div>`}
+      </div>`;
+    shop.querySelectorAll("[data-buy]").forEach(b => b.addEventListener("click", () => {
+      const res = M.engine.buyManual(b.dataset.buy);
+      toast(res.ok ? `Learned ${res.name}.` : (res.msg || "Not enough coins."));
+    }));
+    panel.appendChild(shop);
+  }
+
+  function homeLibrary(panel, s) {
+    const libraryIds = s.learned.filter(id => M.TECH[id] && M.TECH[id].kind !== "move" && !M.TECH[id].ult);
+    const library = el("div", "yard-card library-card");
+    library.innerHTML = `
+      <div class="yard-head"><span class="sub">Library · study manuals</span><span class="small muted">${s.coins || 0} coins</span></div>
+      <div class="small muted">Study an art you own to build proficiency without a duel: +${M.STUDY.gain} per session. Higher tiers cost more, and every 10 proficiency raises the price. At 40 and 80 proficiency its cooldown falls.</div>
+      <div class="yard-list">${libraryIds.map(id => {
+        const t = M.TECH[id];
+        const prof = M.engine.techProf(id);
+        const maxed = prof >= M.COOLDOWN.max;
+        const cost = M.engine.studyCost(id);
+        const cd = M.engine.techCooldown(id);
+        const cut = prof >= 80 ? "2 turns shorter" : prof >= 40 ? "1 turn shorter" : "full cooldown";
+        const action = maxed
+          ? `<span class="sect-owned">Mastered</span>`
+          : `<button class="btn" data-study="${id}" ${(s.coins || 0) < cost ? "disabled" : ""}>Study · ${cost} coins</button>`;
+        return `<div class="yard-row"><div class="yard-body"><div class="yard-name">${t.name} <span class="small muted">tier ${t.tier || 1}</span></div>
+          <div class="small muted">CD ${cd} turn${cd === 1 ? "" : "s"} · prof ${prof}/${M.COOLDOWN.max} · ${cut}</div>
+          <span class="prof-track" title="Proficiency ${prof}/100"><i style="width:${prof}%"></i></span></div>${action}</div>`;
+      }).join("") || `<div class="small muted">No manuals yet — win a draft or buy one from the peddler.</div>`}</div>`;
+    library.querySelectorAll("[data-study]").forEach(b => b.addEventListener("click", () => {
+      const res = M.engine.study(b.dataset.study);
+      toast(res.ok ? `${res.name}: +${res.gain} proficiency (${res.prof}/100 · CD ${res.cd}).` : res.msg);
+    }));
+    panel.appendChild(library);
+  }
+
+  function homeRivals(panel, s) {
+    const list = el("div", "rivals");
+    M.RIVALS.forEach((r, i) => {
+      const unlocked = i < s.unlocked;
+      const defeated = i < s.unlocked - 1;
+      const next = i === s.unlocked - 1;
+      const card = el("div", "rival" + (unlocked ? "" : " locked") + (next ? " next" : ""));
+      card.innerHTML = `
+        <div class="portrait">${unlocked ? M.avatarSVG(r.avatar, { size: 92 }) : `<div class="portrait-veil">?</div>`}</div>
+        <div class="rival-body">
+          <div class="stage">STAGE ${i + 1}</div>
+          <div class="name">${unlocked ? r.name : "Sealed Gate"}</div>
+          <div class="title">${unlocked ? r.title : "Defeat the prior foe"}</div>
+          <div class="small muted">HP ${unlocked ? r.hp : "—"} · Qi ${unlocked ? r.qi : "—"} · ${unlocked ? r.techs.length : "?"} arts</div>
+          ${defeated ? `<div class="badge">DEFEATED</div>` : ""}
+          <div class="go">
+            <button class="btn ${next ? "primary" : ""}" ${unlocked ? "" : "disabled"} data-rival="${i}">
+              ${defeated ? "Duel Again" : next ? "Begin Duel" : "Locked"}
+            </button>
+          </div>
+        </div>
+      `;
+      const btn = card.querySelector("button");
+      if (unlocked) btn.addEventListener("click", () => openStance(i));
+      list.appendChild(card);
+    });
+    panel.appendChild(list);
+  }
+
+  function homeFoot(panel, s) {
+    const foot = el("div", "home-foot");
+    foot.innerHTML = `
+      <button class="btn" id="exportBtn">Export Save</button>
+      <button class="btn" id="importBtn">Import Save</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button class="btn ghost" id="resetBtn">Reset Progress</button>
+    `;
+    const fileInput = foot.querySelector("#importFile");
+    foot.querySelector("#exportBtn").addEventListener("click", () => {
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+      const blob = new Blob([M.engine.exportSave()], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `murim-save-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast("Save exported — keep the file somewhere safe.");
+    });
+    foot.querySelector("#importBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files && fileInput.files[0];
+      fileInput.value = "";
+      if (!file) return;
+      file.text().then(text => {
+        const res = M.engine.importSave(text);
+        toast(res.ok ? "Save imported." : "Import failed: " + res.error);
+      });
+    });
+    foot.querySelector("#resetBtn").addEventListener("click", () => {
+      if (confirm("Erase all progress and begin again?")) M.engine.reset();
+    });
+    panel.appendChild(foot);
+  }
+
+  /* ---------- overlays opened from home ---------- */
+  function openStance(index) {
+    const r = M.RIVALS[index];
+    const root = document.querySelector("#overlayRoot");
+    root.innerHTML = "";
+    const overlay = el("div", "overlay");
+    const card = el("div", "panel stance-card");
+    card.innerHTML = `
+      <div class="sub">Challenge</div>
+      <div class="stance-head">
+        <div class="stance-avatar">${M.avatarSVG(r.avatar, { size: 88 })}</div>
+        <div>
+          <div class="stance-vs">${r.name}</div>
+          <div class="small muted">${r.title} · HP ${r.hp} · Qi ${r.qi}</div>
+          <div class="small muted">${r.intro}</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="sub">Choose your stance</div>
+      <div class="stances" id="stanceOpts"></div>
+    `;
+    overlay.appendChild(card);
+    root.appendChild(overlay);
+    const opts = card.querySelector("#stanceOpts");
+    Object.keys(M.STANCES).forEach(id => {
+      const st = M.STANCES[id];
+      const b = el("button", "stance-opt");
+      b.innerHTML = `<span class="stance-icon">${st.icon}</span><span class="stance-name">${st.name}</span><span class="stance-desc">${st.desc}</span>`;
+      b.addEventListener("click", () => {
+        root.innerHTML = "";
+        M.engine.begin(index, id);
+      });
+      opts.appendChild(b);
+    });
+  }
+
+  function openCustomize() {
+    const a = M.engine.avatar();
+    const root = document.querySelector("#overlayRoot");
+    const overlay = el("div", "overlay");
+    const card = el("div", "panel customize");
+    card.innerHTML = `
+      <div class="sub">Your avatar</div>
+      <div class="cust-preview" id="custPreview">${M.avatarSVG(a, { size: 140 })}</div>
+      <div class="cust-row" data-key="skin"><span>Skin</span><div class="swatches">${M.AVATAR_COLORS.skin.map(c => `<button class="sw" style="background:${c}" data-val="${c}"></button>`).join("")}</div></div>
+      <div class="cust-row" data-key="robe"><span>Robe</span><div class="swatches">${M.AVATAR_COLORS.robe.map(c => `<button class="sw" style="background:${c}" data-val="${c}"></button>`).join("")}</div></div>
+      <div class="cust-row" data-key="hair"><span>Hair</span><div class="swatches">${M.AVATAR_COLORS.hair.map(c => `<button class="sw" style="background:${c}" data-val="${c}"></button>`).join("")}</div></div>
+      <div class="cust-row" data-key="style"><span>Style</span>
+        <select id="custStyle">${["topknot", "long", "braid", "wild", "bald", "hood"].map(st => `<option ${a.style === st ? "selected" : ""}>${st}</option>`).join("")}</select>
+      </div>
+      <div class="cust-row" data-key="accessory"><span>Band</span>
+        <select id="custAcc">${["none", "headband", "hat"].map(st => `<option ${a.accessory === st ? "selected" : ""}>${st}</option>`).join("")}</select>
+      </div>
+      <div class="divider"></div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" id="custClose">Close</button>
+      </div>
+    `;
+    overlay.appendChild(card);
+    root.appendChild(overlay);
+
+    const draft = Object.assign({}, a);
+    card.querySelectorAll(".sw").forEach(sw => {
+      sw.addEventListener("click", () => {
+        const key = sw.closest(".cust-row").dataset.key;
+        draft[key] = sw.dataset.val;
+        card.querySelector("#custPreview").innerHTML = M.avatarSVG(draft, { size: 140 });
+      });
+    });
+    card.querySelector("#custStyle").addEventListener("change", e => {
+      draft.style = e.target.value;
+      card.querySelector("#custPreview").innerHTML = M.avatarSVG(draft, { size: 140 });
+    });
+    card.querySelector("#custAcc").addEventListener("change", e => {
+      draft.accessory = e.target.value;
+      card.querySelector("#custPreview").innerHTML = M.avatarSVG(draft, { size: 140 });
+    });
+    card.querySelector("#custClose").addEventListener("click", () => {
+      M.engine.save.avatar = draft;
+      M.engine.persist();
+      overlay.remove();
+      M.ui.render();
+    });
+  }
+})();

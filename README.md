@@ -97,8 +97,9 @@ murim/
   server.js       tiny Bun static server (127.0.0.1:8791)
   js/data.js      schools, 50 techniques (incl. 5 ultimates and 4 movement arts), 10 rivals, sects, realms, palettes
   js/avatar.js    procedural pixel sprites (56×64, 2-frame idle, palette swaps)
-  js/engine.js    duel rules, flow, statuses, XP/realms, save/migrate, AI
-  js/ui.js        home, stance picker, duel, results, codex, tutorial, avatar editor
+  js/engine.js    duel rules, flow, statuses, XP/realms, items, save/migrate, AI
+  js/views.js     home screen in sections, stance picker, avatar editor
+  js/ui.js        render dispatch, duel, results, codex, tutorial
   js/main.js      boot, tutorial trigger
 ```
 
