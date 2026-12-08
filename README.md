@@ -58,10 +58,12 @@ Ultimates cannot be drafted or mastered, and a counter only cuts them to 60%.
 - **Face** is reputation, 0–100. Wins raise it (more for later stages), losses and forfeits lower it. Each rank — Noticed, Respected, Renowned, Living Legend — adds a manual discount and a larger victory purse.
 - **Sects** are a permanent choice of three: Sword Pavilion, Cloud Palm Sect or Iron Fist Temple. Joining grants the sect's opening art and one lesson point; every win earns another (bosses earn two). Each sect has four passive lessons (HP/Qi, school damage, guard, healing, dodge or a low-health defence); the final lesson is a **Qinggong** node that adds dodge and makes every movement dodge and yard drill grant +1 extra mastery.
 - The **training yard** turns victories into movement training: every win grants 2 sessions, and each session spends coins (10/15/25 by current rank) to add mastery to a movement art you choose. This is the only way to rank a lower-tier art once a higher-tier one is known.
-- The **Wandering Peddler** sells three manuals for coins. Stock is fixed until your next victory, each manual can be bought once, and prices rise with tier. Movement-art manuals cost extra. The stock pool is limited by the stages you have unlocked.
+- The **Wandering Peddler** sells three manuals for coins. Stock is fixed until your next victory, each manual can be bought once, and prices rise with tier. Movement-art manuals cost extra. The stock pool is limited by the stages you have unlocked, and **tier 3 volumes are only offered to a Respected name** (face 40).
+- Buying a manual does not teach the art: the copy becomes an unread **volume** on your bookshelf, held in the save's item inventory.
 
 ### Library and study
 
+- A bought manual waits on the home-screen **bookshelf** as an unread volume. **Read** it to spend **1 training session** and learn the art for good — the same sessions the training yard spends, so a purchase is a claim on your drills, not a free art.
 - Every attack and support art you own appears in the home-screen **library**, with its current cooldown, proficiency bar and how many turns proficiency has cut.
 - **Study** an art between duels for coins to add **4 proficiency** per session. Higher tiers cost more, and the price rises as that art's proficiency grows, so a study session is a shortcut for coins rather than a free path to mastery.
 - Study follows the combat thresholds: at 40 proficiency the art's cooldown drops by one turn, and at 80 by two.
@@ -77,7 +79,7 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 
 - Progress lives in `localStorage` under `murim_duel_v2`.
 - **Export Save** downloads a timestamped JSON file; **Import Save** validates and migrates it (rejects invalid files and newer versions).
-- Transfers include realm level, XP, major attempts, tokens, learned arts, mastery, avatar, coins, face, sect lessons and purchased manuals.
+- Transfers include realm level, XP, major attempts, tokens, learned arts, mastery, avatar, coins, face, sect lessons, unread manual volumes and the rest of the item inventory.
 
 ## In-game help
 

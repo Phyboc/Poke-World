@@ -268,11 +268,16 @@ M.SECT_POINTS_PER_WIN = 1;
 /* Training yard: coin drills that add movement mastery to a chosen art. */
 M.TRAINING = { perWin: 2, costs: [10, 15, 25] };
 
-/* Manuals: a peddler's rotating stock of scarce techniques bought with coins. */
-M.MANUAL = { slots: 3, basePrice: 26, tierPrice: 22, moveExtra: 10 };
+/* Manuals: a peddler's rotating stock of scarce techniques bought with coins.
+   A bought volume is an unread item on the shelf; reading it teaches the art. */
+M.MANUAL = {
+  slots: 3, basePrice: 26, tierPrice: 22, moveExtra: 10,
+  readDrills: 1,
+  rareTier: 3, rareFace: 40
+};
 
 /* Items: one generic inventory. Ids are defined by whichever system issues them. */
-M.ITEM = { maxStack: 99 };
+M.ITEM = { maxStack: 99, manualPrefix: "manual:" };
 
 /* Screens the router can show outside a duel. Implementations live in js/views.js. */
 M.VIEWS = ["home"];

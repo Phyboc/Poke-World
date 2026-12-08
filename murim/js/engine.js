@@ -27,7 +27,6 @@ window.M = window.M || {};
       sect: null,
       sectPoints: 0,
       sectNodes: [],
-      manuals: [],
       items: {},
       shopCycle: -1,
       shopIds: [],
@@ -67,7 +66,6 @@ window.M = window.M || {};
     if (Array.isArray(raw.sectNodes) && out.sect) {
       out.sectNodes = raw.sectNodes.filter(id => M.SECTS[out.sect].nodes.some(n => n.id === id));
     }
-    if (Array.isArray(raw.manuals)) out.manuals = raw.manuals.filter(id => M.TECH[id]);
     if (raw.items && typeof raw.items === "object" && !Array.isArray(raw.items)) {
       for (const id of Object.keys(raw.items)) {
         const held = Math.floor(raw.items[id]);
@@ -999,7 +997,7 @@ window.M = window.M || {};
     engine.onChange();
   };
 
-  /* ---------- manuals and the peddler ---------- */
+  /* ---------- manuals, the shelf and the peddler ---------- */
   function seededShuffle(list, seed) {
     const arr = list.slice();
     let x = (seed | 0) || 1;
@@ -1011,6 +1009,19 @@ window.M = window.M || {};
     return arr;
   }
 
+  function manualItemId(techId) { return M.ITEM.manualPrefix + techId; }
+  engine.manualItemId = manualItemId;
+
+  /* Unread volumes live in the generic inventory, so the shelf needs no save field of its own. */
+  engine.manualShelf = function () {
+    const items = engine.save.items || {};
+    return Object.keys(items)
+      .filter(key => key.indexOf(M.ITEM.manualPrefix) === 0 && items[key] > 0)
+      .map(key => key.slice(M.ITEM.manualPrefix.length))
+      .filter(id => M.TECH[id])
+      .sort((a, b) => (M.TECH[a].tier || 1) - (M.TECH[b].tier || 1) || M.TECH[a].name.localeCompare(M.TECH[b].name));
+  };
+
   function manualPrice(id) {
     const t = M.TECH[id];
     const tier = t.tier || 1;
@@ -1020,6 +1031,18 @@ window.M = window.M || {};
     return price;
   }
 
+  function isRareManual(id) { return (M.TECH[id].tier || 1) >= M.MANUAL.rareTier; }
+
+  /* Rare volumes only reach a name the forest knows: tier 3 waits for Respected face. */
+  function rareStockOpen() { return (engine.save.face || 0) >= M.MANUAL.rareFace; }
+
+  function manualOnMat(id) {
+    const s = engine.save;
+    return !s.learned.includes(id)
+      && engine.itemCount(manualItemId(id)) < 1
+      && (!isRareManual(id) || rareStockOpen());
+  }
+
   /* Stock is deterministic per victory count, so it only turns over after you win. */
   engine.manualOffers = function () {
     const s = engine.save;
@@ -1027,30 +1050,47 @@ window.M = window.M || {};
       const cap = Math.min(3, Math.floor((s.unlocked - 1) / 3) + 1);
       const pool = Object.keys(M.TECH).filter(id => {
         const t = M.TECH[id];
-        return !t.ult && !s.learned.includes(id) && !(s.manuals || []).includes(id) && (t.tier || 1) <= cap;
+        return !t.ult && manualOnMat(id) && (t.tier || 1) <= cap;
       });
-      const seed = (s.wins + 1) * 97 + s.realmLevel * 13 + (s.manuals || []).length * 7;
+      const seed = (s.wins + 1) * 97 + s.realmLevel * 13 + engine.manualShelf().length * 7;
       s.shopCycle = s.wins;
       s.shopIds = seededShuffle(pool, seed).slice(0, M.MANUAL.slots);
       engine.persist();
     }
     return s.shopIds
-      .filter(id => !s.learned.includes(id) && !(s.manuals || []).includes(id))
-      .map(id => ({ id, price: manualPrice(id) }));
+      .filter(manualOnMat)
+      .map(id => ({ id, price: manualPrice(id), rare: isRareManual(id) }));
   };
 
+  /* Buying leaves the art unlearned: the volume sits on the shelf until it is read. */
   engine.buyManual = function (id) {
     const s = engine.save;
     const offer = engine.manualOffers().find(o => o.id === id);
     if (!offer) return { ok: false, msg: "That manual is no longer on the mat." };
     if ((s.coins || 0) < offer.price) return { ok: false, msg: `You need ${offer.price - (s.coins || 0)} more coins.` };
     s.coins -= offer.price;
-    s.manuals = s.manuals || [];
-    s.manuals.push(id);
-    if (!s.learned.includes(id)) s.learned.push(id);
+    engine.addItem(manualItemId(id), 1);
     engine.persist();
     engine.onChange();
     return { ok: true, name: M.TECH[id].name, price: offer.price };
+  };
+
+  /* Reading spends training sessions and teaches the art permanently. */
+  engine.readManual = function (id) {
+    const s = engine.save;
+    const t = M.TECH[id];
+    if (!t) return { ok: false, msg: "That is not a manual." };
+    if (engine.itemCount(manualItemId(id)) < 1) return { ok: false, msg: "That volume is not on your shelf." };
+    if ((s.drills || 0) < M.MANUAL.readDrills) {
+      return { ok: false, msg: `Reading a volume takes ${M.MANUAL.readDrills} training session — win a duel to earn more.` };
+    }
+    const taken = engine.takeItem(manualItemId(id), 1);
+    if (!taken.ok) return taken;
+    s.drills -= M.MANUAL.readDrills;
+    if (!s.learned.includes(id)) s.learned.push(id);
+    engine.persist();
+    engine.onChange();
+    return { ok: true, name: t.name, drills: s.drills };
   };
 
   /* ---------- library and study ---------- */

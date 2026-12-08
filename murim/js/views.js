@@ -22,6 +22,7 @@ window.M = window.M || {};
     homeFace(panel, s);
     homeSect(panel, s);
     homeShop(panel, s);
+    homeShelf(panel, s);
     homeLibrary(panel, s);
     homeRivals(panel, s);
     homeFoot(panel, s);
@@ -190,17 +191,18 @@ window.M = window.M || {};
 
   function homeShop(panel, s) {
     const offers = M.engine.manualOffers();
+    const rare = (s.face || 0) >= M.MANUAL.rareFace;
     const shop = el("div", "shop-card");
     shop.innerHTML = `
       <div class="shop-head"><span class="sub">Wandering peddler · manuals</span><span class="small muted">Coins ${s.coins || 0}</span></div>
-      <div class="small muted">Scarce copies of arts the draft may never offer you. Stock changes after every victory.</div>
+      <div class="small muted">Scarce copies of arts the draft may never offer you. A bought volume waits unread on your shelf until you read it. Stock changes after every victory.${rare ? "" : ` Tier ${M.MANUAL.rareTier} volumes are only offered to a Respected name (face ${M.MANUAL.rareFace}).`}</div>
       <div class="shop-list">
         ${offers.map(o => {
           const t = M.TECH[o.id];
           const c = M.CATS[t.cat];
           const kind = t.kind === "move" ? "movement art" : t.kind && t.kind !== "attack" ? t.kind : `${t.power} pwr`;
           return `<div class="shop-row">
-            <div class="shop-meta"><div class="shop-name" style="color:${c.color}">${c.icon} ${t.name}</div>
+            <div class="shop-meta"><div class="shop-name" style="color:${c.color}">${c.icon} ${t.name}${o.rare ? ` <span class="badge">RARE</span>` : ""}</div>
             <div class="small muted">tier ${t.tier || 1} · ${kind}</div></div>
             <button class="btn" data-buy="${o.id}" ${(s.coins || 0) < o.price ? "disabled" : ""}>${o.price} coins</button>
           </div>`;
@@ -208,9 +210,32 @@ window.M = window.M || {};
       </div>`;
     shop.querySelectorAll("[data-buy]").forEach(b => b.addEventListener("click", () => {
       const res = M.engine.buyManual(b.dataset.buy);
-      toast(res.ok ? `Learned ${res.name}.` : (res.msg || "Not enough coins."));
+      toast(res.ok ? `${res.name} bought — the volume joins your shelf.` : (res.msg || "Not enough coins."));
     }));
     panel.appendChild(shop);
+  }
+
+  function homeShelf(panel, s) {
+    const shelf = M.engine.manualShelf();
+    if (!shelf.length) return;
+    const canRead = (s.drills || 0) >= M.MANUAL.readDrills;
+    const card = el("div", "yard-card library-card");
+    card.innerHTML = `
+      <div class="yard-head"><span class="sub">Bookshelf · unread volumes</span><span class="small muted">${s.drills || 0} training sessions</span></div>
+      <div class="small muted">A bought manual stays unread until you open it. Reading a volume spends ${M.MANUAL.readDrills} training session and teaches the art for good.</div>
+      <div class="yard-list">${shelf.map(id => {
+        const t = M.TECH[id];
+        const c = M.CATS[t.cat];
+        const kind = t.kind === "move" ? "movement art" : t.kind && t.kind !== "attack" ? t.kind : `${t.power} pwr`;
+        return `<div class="yard-row"><div class="yard-body"><div class="yard-name" style="color:${c.color}">${c.icon} ${t.name} <span class="small muted">tier ${t.tier || 1} · ${kind}</span></div>
+          <div class="small muted">unread volume · ${M.MANUAL.readDrills} session to read</div></div>
+          <button class="btn" data-read="${id}" ${canRead ? "" : "disabled"}>Read</button></div>`;
+      }).join("")}</div>`;
+    card.querySelectorAll("[data-read]").forEach(b => b.addEventListener("click", () => {
+      const res = M.engine.readManual(b.dataset.read);
+      toast(res.ok ? `You read ${res.name} — the art is yours.` : res.msg);
+    }));
+    panel.appendChild(card);
   }
 
   function homeLibrary(panel, s) {

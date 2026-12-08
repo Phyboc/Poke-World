@@ -504,10 +504,10 @@ window.M = window.M || {};
         <p>Every art is learned permanently; there are three ways to obtain one:</p>
         <ul>
           <li><b>Draft after a win</b> — choose 1 of 2 offered arts. The pool excludes starting arts and ultimates, and its maximum tier rises as you unlock later stages (tier ${Math.min(3, Math.floor((M.engine.save.unlocked - 1) / 3) + 1)} now).</li>
-          <li><b>Wandering peddler</b> — ${M.MANUAL.slots} rotating manuals on the home screen, bought with coins. Each can be bought once, the stock turns over after every victory, and prices rise with tier (movement manuals cost ${M.MANUAL.moveExtra} extra). Face rank discounts the price.</li>
+          <li><b>Wandering peddler</b> — ${M.MANUAL.slots} rotating manuals on the home screen, bought with coins. Each can be bought once, the stock turns over after every victory, and prices rise with tier (movement manuals cost ${M.MANUAL.moveExtra} extra). Face rank discounts the price, and <b>tier ${M.MANUAL.rareTier} volumes only reach a Respected name</b> (face ${M.MANUAL.rareFace}).</li>
           <li><b>Joining a sect</b> — grants that sect's opening art and a lesson point; further lessons are permanent passives, not new arts.</li>
         </ul>
-        <p>Bought manuals are learned immediately, so a "book" is a shop purchase rather than an item you carry and read. Movement arts are passive and follow the same paths. <b>Ultimates are never learned or drafted</b> — they appear at 100 Flow for schools you already know.</p>
+        <p>A bought manual is a <b>volume on your bookshelf</b>, not an art yet. The home screen lists every unread volume: <b>reading one spends ${M.MANUAL.readDrills} training session</b> — the same sessions the training yard spends — and then the art is yours for good. Movement arts are read the same way and stay passive. <b>Ultimates are never learned or drafted</b> — they appear at 100 Flow for schools you already know.</p>
         <p>Every art you own also sits in the <b>library</b> on the home screen. Between duels you can <b>study</b> an art for coins: each session adds ${M.STUDY.gain} proficiency. Higher tiers cost more, and the price rises as the art's proficiency grows. A study session follows the same cuts as combat use — one turn shorter at 40 proficiency, two at 80.</p>
       </section>
       <section class="codex-section">
