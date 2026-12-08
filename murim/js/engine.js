@@ -471,12 +471,14 @@ window.M = window.M || {};
   };
 
   /* ---------- duel ---------- */
+  /* mode: "trial" fights M.RIVALS[index]; "tribulation" fights a breakthrough demon.
+     A new kind of duel (a contract, a bracket round) adds a mode, not another flag. */
   engine.begin = function (index, stance) {
     const r = M.RIVALS[index];
     const ps = engine.playerStats();
     engine.duel = {
       rivalIndex: index,
-      breakthrough: false,
+      mode: "trial",
       player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
       rival: makeFighter(r.name, r.hp, r.qi, r.techs, r.avatar),
       stance: stance || "balanced",
@@ -519,7 +521,7 @@ window.M = window.M || {};
     const ps = engine.playerStats();
     engine.duel = {
       rivalIndex: -1,
-      breakthrough: true,
+      mode: "tribulation",
       insight: fails,
       player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
       rival: makeFighter("Inner Demon", demonHp, demonQi, tribulationTechs(nextLevel), {
@@ -778,7 +780,7 @@ window.M = window.M || {};
       const sb = engine.sectBonuses();
       if (attacker === d.player) dmg *= 1 + (sb.dmg[atkTech.cat] || 0);
       if (defender === d.player && sb.lowHp && d.player.hp / d.player.maxHp < 0.4) dmg *= 1 - sb.lowHp;
-      if (d.breakthrough && attacker === d.player && d.player.insight > 0) {
+      if (d.mode === "tribulation" && attacker === d.player && d.player.insight > 0) {
         dmg *= 1 + 0.1 * Math.min(5, d.player.insight);
       }
       dmg *= mitigate;
@@ -854,7 +856,7 @@ window.M = window.M || {};
   /* Bosses cross thresholds and change how they fight. */
   function maybeBossPhase() {
     const d = engine.duel;
-    if (!d || d.breakthrough) return;
+    if (!d || d.mode !== "trial") return;
     const meta = M.RIVALS[d.rivalIndex];
     const phases = meta && meta.phases;
     if (!phases) return;
@@ -937,7 +939,7 @@ window.M = window.M || {};
       addFace(-M.FACE.forfeit);
     }
 
-    if (d.breakthrough) {
+    if (d.mode === "tribulation") {
       if (result === "win") {
         engine.save.realmLevel = clampLevel(engine.save.realmLevel + 1);
         engine.save.xp = 0;

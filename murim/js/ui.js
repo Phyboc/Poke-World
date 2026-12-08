@@ -71,9 +71,9 @@ window.M = window.M || {};
   /* ---------- duel ---------- */
   function renderDuel(app) {
     const d = M.engine.duel;
-    const meta = d.breakthrough ? { bg: "tribulation" } : (M.RIVALS[d.rivalIndex] || { bg: "pass" });
+    const meta = d.mode === "tribulation" ? { bg: "tribulation" } : (M.RIVALS[d.rivalIndex] || { bg: "pass" });
     const stage = el("div", "battle-stage bg-" + (meta.bg || "pass"));
-    if (!d.breakthrough && d.rival.phase > 0) stage.classList.add("enraged");
+    if (d.mode === "trial" && d.rival.phase > 0) stage.classList.add("enraged");
 
     stage.innerHTML = `
       <div class="bg-moon"></div>
@@ -133,10 +133,10 @@ window.M = window.M || {};
     const hpPct = Math.max(0, f.hp / f.maxHp * 100);
     const qiPct = Math.max(0, f.qi / f.maxQi * 100);
     const stance = M.STANCES[f.stance] || M.STANCES.balanced;
-    const realm = side === "ally" && !M.engine.duel.breakthrough ? M.engine.realm().name : "";
+    const realm = side === "ally" && M.engine.duel.mode !== "tribulation" ? M.engine.realm().name : "";
     const flowColor = f.lastSchool && M.CATS[f.lastSchool] ? M.CATS[f.lastSchool].color : "#56b8c9";
     const duel = M.engine.duel;
-    const meta = side === "foe" && !duel.breakthrough ? M.RIVALS[duel.rivalIndex] : null;
+    const meta = side === "foe" && duel.mode === "trial" ? M.RIVALS[duel.rivalIndex] : null;
     const totalPhases = meta && meta.phases ? meta.phases.length : 0;
     const phase = f.phase || 0;
     const pips = totalPhases
@@ -383,7 +383,7 @@ window.M = window.M || {};
     const root = $("#overlayRoot");
     root.innerHTML = "";
     const win = d.result === "win";
-    const showDraft = win && !d.breakthrough && d.choices && d.choices.length && !d.chosen;
+    const showDraft = win && d.mode === "trial" && d.choices && d.choices.length && !d.chosen;
     const chosen = d.chosen ? M.engine.techniqueView(d.chosen) : null;
     const overlay = el("div", "overlay");
     const card = el("div", "panel result-card");
@@ -391,7 +391,7 @@ window.M = window.M || {};
     let body = win
       ? `You bested <b>${d.rival.name}</b>. The martial forest takes note.`
       : `<b>${d.rival.name}</b> proved the stronger this day. Your path continues.`;
-    if(d.breakthrough){
+    if (d.mode === "tribulation") {
       heading = win ? "Realm Advanced" : (d.result === "forfeit" ? "You Yield" : "The Tribulation Endures");
       body = win
         ? `Your meridians open. You now stand in the <b>${d.newRealm}</b> realm.`
@@ -404,7 +404,7 @@ window.M = window.M || {};
     }
     card.innerHTML = `
       <div class="result-seal">${win ? "勝" : "負"}</div>
-      <div class="sub">${d.result === "forfeit" ? "Forfeit" : d.breakthrough ? (win ? "Breakthrough" : "Tribulation") : (win ? "Victory" : "Defeat")}</div>
+      <div class="sub">${d.result === "forfeit" ? "Forfeit" : d.mode === "tribulation" ? (win ? "Breakthrough" : "Tribulation") : (win ? "Victory" : "Defeat")}</div>
       <div class="result-title" style="color:${win ? "var(--gold)" : "#e6897f"}">
         ${heading}
       </div>
@@ -430,7 +430,7 @@ window.M = window.M || {};
         <div class="learned" style="color:${M.CATS[chosen.cat].color}">${M.CATS[chosen.cat].icon} ${chosen.name}</div>
         <div class="small muted">${catBadge(chosen.cat)} · ${chosen.kind === "attack" ? `power ${chosen.power} · ${chosen.cost} Qi` : `${chosen.kind} · ${chosen.cost} Qi`}</div>`;
       card.appendChild(box);
-    } else if (win && !d.breakthrough) {
+    } else if (win && d.mode === "trial") {
       const box = el("div", "draft");
       box.innerHTML = `<div class="divider"></div><div class="small muted">Every art within your reach is already known.</div>`;
       card.appendChild(box);

@@ -12,6 +12,7 @@ Living plan for *Duel of the Martial Forest*. One item is built, verified and co
 - [x] **Procedural pixel sprites** — original 56×64 two-frame avatars, palette swaps, in-game avatar editor.
 - [x] **Skill cooldowns and proficiency** — per-art turn cooldowns (tier 1/2/3 = 2/3/4, support 2, ultimate 5), `CD n` chips, dimmed cooling cards, +2 proficiency per use capped at 100, −1 cooldown turn at 40 and −2 at 80, persisted per art.
 - [x] **Manual library and study** — the home-screen library lists every owned attack and support art with its cooldown, proficiency bar and cooldown cut; studying costs coins (+4 proficiency per session, price rises with tier and current proficiency), so proficiency can be built between duels and immediately lowers cooldowns at 40/80. Codex and README document it, and proficiency still round-trips through save/export/import.
+- [x] **Foundations** — a generic `items` inventory in the save, the home screen split into `js/views.js` behind a `view` field, and a `d.mode` duel mode replacing the breakthrough flag, so the next feature adds data and a file instead of another block inside one function.
 
 ## Sized against the current code
 
