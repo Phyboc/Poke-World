@@ -1,6 +1,6 @@
 # Build Roadmap
 
-Living plan for *Duel of the Martial Forest*. One item is built, verified and committed at a time; finished items keep their `[x]` and a short note on what shipped.
+Living plan for *Duel of the Martial Forest*. One item is built, verified and committed at a time; finished items keep their `[x]` and a short note on what shipped. The sizes below are measured against the build as it stands, not against the genre.
 
 ## Done
 
@@ -11,18 +11,127 @@ Living plan for *Duel of the Martial Forest*. One item is built, verified and co
 - [x] **Counter clarity** — countering arts marked and sorted first, beating school named in the defence callout.
 - [x] **Procedural pixel sprites** — original 56×64 two-frame avatars, palette swaps, in-game avatar editor.
 - [x] **Skill cooldowns and proficiency** — per-art turn cooldowns (tier 1/2/3 = 2/3/4, support 2, ultimate 5), `CD n` chips, dimmed cooling cards, +2 proficiency per use capped at 100, −1 cooldown turn at 40 and −2 at 80, persisted per art.
+- [x] **Manual library and study** — the home-screen library lists every owned attack and support art with its cooldown, proficiency bar and cooldown cut; studying costs coins (+4 proficiency per session, price rises with tier and current proficiency), so proficiency can be built between duels and immediately lowers cooldowns at 40/80. Codex and README document it, and proficiency still round-trips through save/export/import.
 
-## Next
+## Sized against the current code
 
-- [ ] **Manual library and study** — every manual you own lives in a Library screen; you can study one between duels to build proficiency with that art, and inspect arts you have not learned yet.
-  - *Acceptance:* home-screen Library lists owned manuals and learned arts with proficiency bars; studying costs coins and adds proficiency without needing a duel; an art at 40/80 proficiency immediately shows one/two turns less cooldown; save/export/import still round-trips the new state; Codex gains a short section.
+Sized against the build as it stands: `index.html`, `styles.css` (390 lines, 260 rules), `js/data.js` (296), `js/engine.js` (1110), `js/ui.js` (925), `js/avatar.js` (274). No build step, no framework, no tests — every surface is DOM built by string templates, saved to one `localStorage` object.
 
-## Later
+### Three facts that set every estimate
 
-- [ ] **Post-duel summary** — a short recap of damage, counters, proficiency gained and coins earned.
-- [ ] **Rival adaptivity** — rivals remember which school you favour and shift their answers after a few reads.
-- [ ] **Accessibility pass** — keyboard-only defence selection, reduced-motion option, clearer colour contrast on dimmed cards.
-- [ ] **Balance sweep** — re-run the headless simulation after cooldowns land and retune rival stats.
+**1. One save object with an allowlist migrator.** `defaultSave()` plus `migrate()` in `engine.js` lists every field by hand. Any feature that persists state pays a ~10-line tax in two places; a field without a `migrate()` branch is silently dropped on import. `SAVE_KEY` is already `v2`, so a third version bump means writing the migration path, not just appending keys.
+
+**2. `engine.onChange → ui.render` re-renders the whole app**, and home was one 267-line function (`renderHome`) that appended card after card. A new panel is easy; a new *screen* is not. Anything with navigation (map, faction standings, bracket view) needs the view layer hit first.
+
+**3. The duel engine already accepts arbitrary opponents, but `finish()` hardcodes progression.** The tribulation creates a synthetic rival ("Inner Demon", `tribulationTechs`) through the same `resolve()` loop. So new *kinds* of duel are nearly free to build; the cost lands in `finish()`, which owns XP, purse, Face, sect points, drafts, and `unlocked` — plus the fact that **`engine.duel` is memory-only** (only `engine.save` persists). A multi-duel structure like a bracket cannot survive a refresh mid-duel; it needs its own progress field in the save.
+
+### Revised table
+
+| # | Feature | Original size | Sized to this code | Real delta |
+|---|---------|---------------|--------------------|------------|
+| 1 | Manual library + study | Small–Medium | **Small — mostly shipped** | shelf as items, session cost, rare gate (3–5 h) |
+| 2 | Ranking ladder / contracts | Medium | **Medium (cheapest Medium)** | procedural rivals + a board view (1–2 d) |
+| 3 | Meridians & qi deviation | Medium | **Medium** | persistent insight + 2 combat hooks (1.5–2.5 d) |
+| 4 | Sect missions & tournament | Medium | **Medium–Large** | duel *modes* refactor + bracket state (2–3 d) |
+| 5 | Weapon styles & master | Medium | **Medium–Large, data-bound** | second node tree per school (2–3 d, ~70% authoring) |
+| 6 | Alchemy / pills | Medium–Large | **Medium for pills, Large with gathering** | items primitive + persistent buffs (2 d / 4–5 d) |
+| 7 | Faction reputation & war | Large | **Large, leaning XL** | second standing axis + tagged rivals + endings (4–6 d) |
+| 8 | Open city/jianghu map | Large | **XL** | needs the view layer before a line of content (1–2 wk) |
+
+Two revisions worth calling out: **feature 1 was already in the build**, and **feature 6 is bigger than listed** because there was no item or buff system at all.
+
+## Feature sizing
+
+### 1 · Manual library + study — already built, the rest is a delta
+
+The peddler exists (`manualOffers()`: stock seeded by `wins` so it turns over only on victory, three slots, Face discount) and the library exists (`study()`, `studyCost()`: coins → `prof` → cooldown cuts at 40/80). The codex even states the current design out loud: *"a 'book' is a shop purchase rather than an item you carry and read."*
+
+So the remaining work is three small edits: stop `buyManual()` from pushing straight into `learned`, render `manuals[]` as unread volumes, and gate reading behind a session. Sessions already exist as `save.drills` (spent by `trainMovement`), so reusing them costs nothing; a separate `reads` counter costs one save field. "Rare volumes need insight" is the only genuinely new mechanic: **insight is currently duel-scoped** (`player.insight`, reset to 0 in `begin()`, set from `majorFails` in `beginBreakthrough()`), so it must be promoted to the save to be spendable. That promotion is also feature 3's prerequisite.
+
+Effort: 3–5 h once the item inventory exists. Without it, ~6 h and a `manuals` shape change that `migrate()` has to upgrade.
+
+### 2 · Ranking ladder / duel contracts — the best value on the list
+
+Everything needed already exists in pieces. `tribulationTechs(realmIndex)` generates a legal 5-art kit from the tier pool; `M.AVATAR_COLORS` plus `avatar.js` produce portraits for anyone. So a numbered-rank opponent is ~15 lines of generator, and `begin()` already runs on any rival object.
+
+The work is decoupling from the trial: `save.unlocked` is Trial-only gating today and `finish()` reads `d.rivalIndex` for XP (`80 + 30 × index`), purse (`20 + 5 × index`), Face, and draft tier (`draftChoices` caps by `unlocked`). A ladder needs its own `rank` field and a `finish()` branch, or the two systems will double-dip rewards. Second piece: "challengers who seek you out" is a home-screen trigger — cheap, since home is already a stack of sections. Recommended first feature after the foundations: it reuses the most and teaches the least new machinery.
+
+Effort: 1–2 d, plus balancing passes on generated kits.
+
+### 3 · Meridians & qi deviation — cheap mechanically, because the hooks exist
+
+`powerOf()` (rank scaling), `resolve()` (damage pipeline: qi factor, focus, guard, stances, school bonus, low-HP defence) and `sectBonuses()` (aggregates `eff` objects from a node list) are the three places a meridian tree plugs in. A `meridians` save field, an insight cost, and two new terms in the damage pipeline gets you 80% of the feature.
+
+The risk side is nearly free for the same reason: "fizzle" already exists (`qi < cost` → 2 damage, qi zeroed), so overcharge is a matter of letting max Qi be exceeded and widening the existing fizzle condition. Deviation as a debuff is a save-persisted status applied in `begin()` — which is also the persistent-buff primitive feature 6 needs, built once.
+
+The real cost is UX: twelve numbered meridians need a table or diagram surface, not a card on home. Small if it follows the sect-card pattern; Medium if it is a diagram.
+
+Effort: 1.5–2.5 d, of which ~half is the panel.
+
+### 4 · Sect missions & tournament — Medium, plus one refactor you cannot skip
+
+The duel engine supports modifiers better than expected: `M.STANCES`, `phases` (threshold-triggered tech/stance/qi changes with log lines), and objective-free combat. A contract modifier ("no dodging", "under 6 turns") is a check in `finish()` — the same place rewards already live.
+
+What is missing was a **mode concept**; with the duel mode field in place, trial and tribulation are already distinguished by `d.mode` instead of a boolean plus `rivalIndex === -1`. A tournament is a third mode (`"contract"`, `"bracket"`), which is why that field landed in the foundations rather than inside this item.
+
+Second cost, easy to miss: an 8-fighter bracket is 7 duels for the player (or 3 if rounds are single-opponent). `engine.duel` does not persist, so bracket progress must be its own save field and the bracket screen must be re-enterable between fights. Also: 3 contracts × 3 sects = 9 objective definitions, and the sect card already proves the node-tree UI pattern.
+
+Effort: 2–3 d.
+
+### 5 · Weapon styles & master/apprentice — a data job wearing a code costume
+
+`M.TECH` is ~50 flat entries (`cat`, `tier`, `power`, `cost`, optional `effect`/`kind`), so "weapon-specific art trees" is authoring, not engineering. The code side is one addition: `SECTS` nodes are a single linear 4-node chain with generic `eff` objects already summed by `sectBonuses()` — branching means relaxing `buySectNode`'s previous-node requirement to a per-branch parent, and `sectBonuses()` keeps working untouched.
+
+The master trial is a duel with a reward (an unlocked branch), covered by the mode field. Budget honestly: the listed "300+ arts" is genre flavour, not scope. Six arms × two branches × three nodes ≈ 36 new arts, and each new arm has to be placed in `M.BEATS` or it silently bypasses the counter ring — that is the one real design trap.
+
+Effort: 2–3 d, roughly 70% authoring and balance.
+
+### 6 · Alchemy / pills — the one estimate that should go up
+
+There was no item anywhere in the codebase: `tokens` is an integer, `manuals` is an array of ids that immediately become `learned`. There is no persistent buff either: `guard`/`focus`/`bleed`/`burn`/`weaken` are duel-scoped and tick down each turn inside `tickStatuses()`, and nothing carries between duels.
+
+The inventory primitive in the foundations removes the first half of that cost. What remains is a save-persisted effect applied at `begin()`/`powerOf()` time. Split the feature: **pills as a coin sink with permanent stat gains = Medium (2 d)**; herb gathering stays blocked behind the map (feature 8).
+
+Ingredients bought from the peddler (whose stock already rotates on `wins`) get you the recipes-and-brewing feel for a fraction of the work, and `M.TOKEN`'s drop mechanism is a working precedent for a rare reagent.
+
+Effort: 2 d (pills only) / 4–5 d (with a real gathering loop).
+
+### 7 · Faction reputation & sect war — Large, and it collides with the trial
+
+`face` is a single 0–100 number with five ranks that already gate prices and purses (`M.FACE_RANKS`, consumed by `manualPrice()` and `finish()`). Standing is not a layer you add beside it — it is a second axis, and every rival has to be tagged (their titles reference sects — Cloud Sect, Poison Hall, Blood Plum Blossom — but that is prose, not data).
+
+Three structural problems beyond the tagging: the trial is strictly linear and gated by `unlocked`, so branching outcomes mean reworking completion states; there is no ending at all today (win stage ten and the game simply stops offering drafts); and shop stock is keyed by a `wins`-seeded shuffle, so standing has to enter that seed or be applied as a filter.
+
+Recommendation: do it after features 2–4 have established modes and multi-track progression, so standing can hang off a system that already supports parallel paths.
+
+Effort: 4–6 d.
+
+### 8 · Open city/jianghu map — XL, and it needed a prerequisite
+
+The only item that requires architecture rather than content. There was no router, no view module, no navigation state: `ui.render()` branched on `engine.duel` and otherwise called `renderHome`, with every card appended to one panel. That prerequisite is the view layer in the foundations; a map with locations, travel, random events and inheritance sites now means adding a view, a `view` id in the save, and a nav surface.
+
+On top of it the map is content-heavy: location data, event tables, encounter generation (reuse `tribulationTechs`), and a travel resource loop competing with coins and sessions.
+
+Effort: 1–2 weeks after the split.
+
+## Suggested order
+
+1. **Foundations** — inventory in the save, the home screen split into `js/views.js` with a `view` field, `d.mode` replacing the `breakthrough` boolean. Do this first: it makes every item below cheaper.
+2. **Manual shelf delta (0.5 d)** — finishes a feature that already exists, and proves the inventory primitive.
+3. **Ranking ladder (1–2 d)** — highest value per line, because generated rivals already exist.
+4. **Meridians (1.5–2.5 d)** — establishes persistent insight and the save-persisted buff that pills need.
+5. **Tournament arc (2–3 d)** — modes and contracts, now that modes exist.
+6. **Weapon trees (2–3 d)** — mostly authoring.
+7. **Pills (2 d)** — inventory plus buffs, both primed by 1 and 4.
+8. **Factions (4–6 d)** → **Map (1–2 wk)** — the two that change the shape of the game, last.
+
+Rationale: 1 through 3 make the codebase cheaper for everything after them; 4 and 6 share the buff and tree machinery; 7 reuses 1 and 4; 8 depends on 2–5 existing so it can attach to parallel progression instead of replacing the trial.
+
+## Cross-cutting risk, once per feature
+
+- **Adding a save field without touching `migrate()`** makes imports silently lose it. The migrator's per-field allowlist is the most likely source of "my progress vanished" bugs in this project.
+- **New combat arts must be placed in `M.BEATS`.** A school outside the counter ring is either unbeatable or bypasses the game's core read-and-answer loop. This is the trap in weapon trees and in pills that grant arts.
+- **`finish()` is where every reward and gate converges.** Features that touch it deserve a manual pass through win, loss, forfeit and tribulation before moving on.
 
 ## Rules of the build
 
