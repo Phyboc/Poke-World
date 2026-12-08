@@ -14,6 +14,7 @@ Living plan for *Duel of the Martial Forest*. One item is built, verified and co
 - [x] **Manual library and study** — the home-screen library lists every owned attack and support art with its cooldown, proficiency bar and cooldown cut; studying costs coins (+4 proficiency per session, price rises with tier and current proficiency), so proficiency can be built between duels and immediately lowers cooldowns at 40/80. Codex and README document it, and proficiency still round-trips through save/export/import.
 - [x] **Foundations** — a generic `items` inventory in the save, the home screen split into `js/views.js` behind a `view` field, and a `d.mode` duel mode replacing the breakthrough flag, so the next feature adds data and a file instead of another block inside one function.
 - [x] **Manual shelf** — the peddler's stock became a real item rather than an instant art: a bought volume waits unread on the home-screen bookshelf inside the generic `items` map, reading it spends one training session (the yard's currency), and tier 3 volumes only surface for a Respected name (face 40). Legacy saves that carried a `manuals` array still import, since those arts were already learned.
+- [x] **Ranking ladder** — a second screen behind the `view` field (with a small view-driven nav), a `ladderRank` save field, and a `"ladder"` branch in `finish()` so ladder rewards never double-dip the trial's XP, purse or drafts. Challengers are generated from the rank and matched to the player's realm, so the board and the duel always agree.
 
 ## Sized against the current code
 

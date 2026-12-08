@@ -39,6 +39,7 @@ window.M = window.M || {};
       <div class="chip">Coins<b>${s.coins || 0}</b></div>
       <div class="chip">Face<b>${s.face || 0} · ${M.engine.faceRank().name}</b></div>
       <div class="chip">Trial<b>${Math.min(s.unlocked, M.RIVALS.length)} / ${M.RIVALS.length}</b></div>
+      <div class="chip">Ladder<b>#${(s.ladderRank || 0) + 1}</b></div>
     `;
   }
 
@@ -56,6 +57,19 @@ window.M = window.M || {};
     return true;
   };
 
+  /* The view registry doubles as the nav: every screen in M.VIEWS gets a tab. */
+  function viewNav() {
+    const nav = el("nav", "views");
+    const active = currentView();
+    for (const id of M.VIEWS) {
+      if (!M.views[id]) continue;
+      const b = el("button", "btn ghost" + (id === active ? " active" : ""), M.VIEW_LABELS[id] || id);
+      b.addEventListener("click", () => { if (id !== active) ui.setView(id); });
+      nav.appendChild(b);
+    }
+    return nav;
+  }
+
   ui.render = function () {
     stopTimer();
     renderStats();
@@ -63,6 +77,7 @@ window.M = window.M || {};
     app.innerHTML = "";
     if (M.engine.duel) renderDuel(app);
     else {
+      app.appendChild(viewNav());
       const view = M.views[currentView()];
       if (view) view(app);
     }
@@ -71,7 +86,7 @@ window.M = window.M || {};
   /* ---------- duel ---------- */
   function renderDuel(app) {
     const d = M.engine.duel;
-    const meta = d.mode === "tribulation" ? { bg: "tribulation" } : (M.RIVALS[d.rivalIndex] || { bg: "pass" });
+    const meta = d.mode === "tribulation" ? { bg: "tribulation" } : (M.RIVALS[d.rivalIndex] || { bg: d.bg || "pass" });
     const stage = el("div", "battle-stage bg-" + (meta.bg || "pass"));
     if (d.mode === "trial" && d.rival.phase > 0) stage.classList.add("enraged");
 
@@ -398,6 +413,13 @@ window.M = window.M || {};
         : d.result === "forfeit"
           ? `You withdraw from the tribulation. The demon remembers, and <b>${d.penalty || 0} coins</b> are forfeit.`
           : `The inner demon breaks your guard. Your foundation holds — face the tribulation again when ready.`;
+    } else if (d.mode === "ladder") {
+      heading = win ? "Rank Claimed" : (d.result === "forfeit" ? "You Yield" : "The Ladder Holds");
+      body = win
+        ? `You climb to <b>rank ${d.rank}</b>${d.coinsGain ? ` and <b>${d.coinsGain} coins</b> change hands` : ""}. The next challenger is already on the board.`
+        : d.result === "forfeit"
+          ? `You withdraw from the challenge, and <b>${d.penalty || 0} coins</b> are forfeit.`
+          : `Your challenger keeps the rank. The board waits for your next challenge.`;
     } else if(d.result === "forfeit"){
       heading = "You Yield";
       body = `You leave the field. The martial forest remembers, and <b>${d.penalty || 0} coins</b> are forfeit.`;
@@ -438,7 +460,7 @@ window.M = window.M || {};
 
     const foot = el("div", "divider");
     card.appendChild(foot);
-    const cont = el("button", "btn primary", "Return to the Trial");
+    const cont = el("button", "btn primary", d.mode === "ladder" ? "Return to the Ladder" : "Return to the Trial");
     cont.id = "continueBtn";
     if (showDraft) cont.disabled = true;
     cont.addEventListener("click", () => {
@@ -530,6 +552,11 @@ window.M = window.M || {};
         <h3>Sects and face</h3>
         <p><b>Face</b> is your reputation. Wins raise it, losses and forfeits lower it. Each rank up gives a manual discount and a larger winning purse; the peddler offers up to <b>25% off</b> at Living Legend.</p>
         <p>A <b>sect</b> is chosen once and never changed. Joining grants its opening art and one lesson point, and every victory (bosses grant two) earns another point for its three-lesson tree. Lessons are permanent passives: extra HP or Qi, school damage, guard, healing, dodge or a low-health defence.</p>
+      </section>
+      <section class="codex-section">
+        <h3>The ranking ladder</h3>
+        <p>Beyond the ten-stage trial sits the <b>ladder</b>: an endless board of ranked challengers. You hold <b>rank ${(M.engine.save.ladderRank || 0) + 1}</b>, and beating the challenger for your rank promotes you one step. Challengers are generated from the rank itself, so the board shows who waits above you and a given rank always fields the same fighter.</p>
+        <p>They are <b>matched to your realm</b> — about ${Math.round(M.LADDER.hpFloor * 100)}% of your HP for the lowest rank, rising to ${Math.round(M.LADDER.hpCap * 100)}% — and their arts reach a higher tier every ${M.LADDER.tierEvery} ranks. A ladder win pays coins, XP, ${M.LADDER.drills} training session and face, but never a draft or a sect point; a loss costs a little face.</p>
       </section>
       <section class="codex-section">
         <h3>Flow and school ultimates</h3>

@@ -90,6 +90,20 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .go .btn{padding:8px 12px;font-size:13px;width:100%}
 .home-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
 
+/* view tabs and the ladder board */
+.views{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.views .btn{padding:8px 15px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.views .btn.active{background:#262f45;border-color:var(--gold);color:var(--paper);opacity:1}
+.ladder-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.ladder-purse{text-align:right;max-width:320px}
+.ladder-board{display:grid;gap:10px;margin-top:14px}
+.ladder-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#151a26}
+.ladder-row.next{border-color:var(--gold);box-shadow:0 0 0 1px rgba(217,178,92,.25)}
+.ladder-row.locked{opacity:.55}
+.ladder-rank{font-size:15px;font-weight:800;color:var(--gold);min-width:42px}
+.ladder-body{flex:1;min-width:0}
+.ladder-body .name{font-weight:800;font-size:15px}
+
 /* duel */
 .duel-top{align-items:stretch}
 .fighter{border:1px solid var(--line);border-radius:14px;padding:14px;background:#151a26}

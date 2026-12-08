@@ -288,7 +288,7 @@ window.M = window.M || {};
         </div>
       `;
       const btn = card.querySelector("button");
-      if (unlocked) btn.addEventListener("click", () => openStance(i));
+      if (unlocked) btn.addEventListener("click", () => openStance(M.RIVALS[i], st => M.engine.begin(i, st)));
       list.appendChild(card);
     });
     panel.appendChild(list);
@@ -331,9 +331,55 @@ window.M = window.M || {};
     panel.appendChild(foot);
   }
 
+  /* ---------- ladder ---------- */
+  views.ladder = function (app) {
+    const s = M.engine.save;
+    const rank = s.ladderRank || 0;
+    const panel = el("div", "panel ladder-panel");
+    const head = el("div", "ladder-head");
+    head.innerHTML = `
+      <div>
+        <div class="sub">Ranking ladder</div>
+        <div class="hero-name">Rank ${rank + 1}</div>
+        <div class="small muted">${rank ? `${rank} challenger${rank === 1 ? "" : "s"} put down. ` : ""}Every win promotes you one rank. Challengers are generated to match your realm, and their arts sharpen as you climb.</div>
+      </div>
+      <div class="small muted ladder-purse">Next purse ${M.LADDER.purse + M.LADDER.pursePerRank * rank} coins · ${M.LADDER.xp + M.LADDER.xpPerRank * rank} XP</div>
+    `;
+    panel.appendChild(head);
+    panel.appendChild(el("div", "divider"));
+
+    const board = el("div", "ladder-board");
+    for (let i = 0; i < M.LADDER.preview; i++) {
+      const r = M.engine.ladderRival(rank + i);
+      const current = i === 0;
+      const row = el("div", "ladder-row" + (current ? " next" : " locked"));
+      row.innerHTML = `
+        <div class="ladder-rank">#${r.rank + 1}</div>
+        <div class="portrait small-portrait">${M.avatarSVG(r.avatar, { size: 64 })}</div>
+        <div class="ladder-body">
+          <div class="name">${r.name}</div>
+          <div class="small muted">${r.title} · HP ${r.hp} · Qi ${r.qi} · ${r.techs.length} arts</div>
+          <div class="small muted">${current ? r.intro : "Locked until the rank above falls."}</div>
+        </div>
+        ${current
+          ? `<button class="btn primary" data-ladder="${r.rank}">Challenge</button>`
+          : `<span class="sect-owned">Locked</span>`}
+      `;
+      if (current) {
+        row.querySelector("[data-ladder]").addEventListener("click", () => openStance(r, st => M.engine.beginLadder(st)));
+      }
+      board.appendChild(row);
+    }
+    panel.appendChild(board);
+
+    const foot = el("div", "small muted", "The board keeps no history: only your rank persists, and the challenger for that rank is always the same. Win duels in the trial for drafts and sect points; the ladder pays coins, XP, training sessions and face.");
+    foot.style.marginTop = "12px";
+    panel.appendChild(foot);
+    app.appendChild(panel);
+  };
+
   /* ---------- overlays opened from home ---------- */
-  function openStance(index) {
-    const r = M.RIVALS[index];
+  function openStance(r, begin) {
     const root = document.querySelector("#overlayRoot");
     root.innerHTML = "";
     const overlay = el("div", "overlay");
@@ -361,7 +407,7 @@ window.M = window.M || {};
       b.innerHTML = `<span class="stance-icon">${st.icon}</span><span class="stance-name">${st.name}</span><span class="stance-desc">${st.desc}</span>`;
       b.addEventListener("click", () => {
         root.innerHTML = "";
-        M.engine.begin(index, id);
+        begin(id);
       });
       opts.appendChild(b);
     });

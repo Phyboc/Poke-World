@@ -28,6 +28,7 @@ window.M = window.M || {};
       sectPoints: 0,
       sectNodes: [],
       items: {},
+      ladderRank: 0,
       shopCycle: -1,
       shopIds: [],
       majorFails: 0,
@@ -66,6 +67,7 @@ window.M = window.M || {};
     if (Array.isArray(raw.sectNodes) && out.sect) {
       out.sectNodes = raw.sectNodes.filter(id => M.SECTS[out.sect].nodes.some(n => n.id === id));
     }
+    if (Number.isFinite(raw.ladderRank)) out.ladderRank = Math.max(0, Math.floor(raw.ladderRank));
     if (raw.items && typeof raw.items === "object" && !Array.isArray(raw.items)) {
       for (const id of Object.keys(raw.items)) {
         const held = Math.floor(raw.items[id]);
@@ -469,17 +471,19 @@ window.M = window.M || {};
   };
 
   /* ---------- duel ---------- */
-  /* mode: "trial" fights M.RIVALS[index]; "tribulation" fights a breakthrough demon.
+  /* One constructor for every kind of duel; the mode supplies the opponent and its rewards.
+     mode: "trial" fights M.RIVALS[index]; "tribulation" a breakthrough demon; "ladder" a ranked challenger.
      A new kind of duel (a contract, a bracket round) adds a mode, not another flag. */
-  engine.begin = function (index, stance) {
-    const r = M.RIVALS[index];
+  function startDuel(cfg) {
     const ps = engine.playerStats();
-    engine.duel = {
-      rivalIndex: index,
-      mode: "trial",
+    const d = engine.duel = {
+      rivalIndex: cfg.rivalIndex == null ? -1 : cfg.rivalIndex,
+      mode: cfg.mode,
+      bg: cfg.bg || null,
+      insight: cfg.insight || 0,
       player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
-      rival: makeFighter(r.name, r.hp, r.qi, r.techs, r.avatar),
-      stance: stance || "balanced",
+      rival: makeFighter(cfg.rival.name, cfg.rival.hp, cfg.rival.qi, cfg.rival.techs, cfg.rival.avatar),
+      stance: cfg.stance || "balanced",
       attacker: "player",
       phase: "choose",
       pending: null,
@@ -491,13 +495,77 @@ window.M = window.M || {};
       newRealm: null,
       lastHit: null
     };
-    engine.duel.player.stance = engine.duel.stance;
-    engine.duel.rival.stance = r.stance || "balanced";
-    engine.duel.rival.phase = 0;
-    engine.duel.player.insight = 0;
-    log(`The duel begins — <b>${r.name}</b> of ${r.title}.`, "gold");
+    d.player.stance = d.stance;
+    d.rival.stance = cfg.rival.stance || "balanced";
+    d.rival.phase = 0;
+    d.player.insight = d.insight;
+    for (const line of cfg.log || []) log(line[0], line[1]);
     engine.onChange();
-    if (engine.duel.attacker === "rival") rivalAttack();
+    if (d.attacker === "rival") rivalAttack();
+    return d;
+  }
+
+  engine.begin = function (index, stance) {
+    const r = M.RIVALS[index];
+    startDuel({
+      mode: "trial",
+      rivalIndex: index,
+      rival: r,
+      stance,
+      log: [[`The duel begins — <b>${r.name}</b> of ${r.title}.`, "gold"]]
+    });
+  };
+
+  /* Ladder challengers are generated from the rank, so the board and the duel agree. */
+  engine.ladderRival = function (n) {
+    const rank = Math.max(0, n | 0);
+    const ps = engine.playerStats();
+    const hpMult = Math.min(M.LADDER.hpCap, M.LADDER.hpFloor + M.LADDER.hpStep * rank);
+    const qiMult = Math.min(M.LADDER.qiCap, M.LADDER.qiFloor + M.LADDER.qiStep * rank);
+    const tier = Math.min(3, 1 + Math.floor(rank / M.LADDER.tierEvery));
+    const pool = Object.keys(M.TECH).filter(id => {
+      const t = M.TECH[id];
+      return !t.ult && (t.kind || "attack") === "attack" && (t.tier || 1) <= tier;
+    });
+    const techs = seededShuffle(pool, (rank + 1) * 41 + 11).slice(0, 5);
+    /* The kit always reaches the rank's tier, so the board's promise about sharper arts holds. */
+    if (!techs.some(id => (M.TECH[id].tier || 1) >= tier)) {
+      const top = pool.filter(id => (M.TECH[id].tier || 1) >= tier);
+      if (top.length) techs[techs.length - 1] = seededShuffle(top, (rank + 2) * 23 + 3)[0];
+    }
+    techs.push(seededShuffle(["turtleneck", "closewounds", "goldenbell"], (rank + 3) * 17 + 5)[0]);
+    const pick = (list, step) => list[(rank * step) % list.length];
+    return {
+      rank,
+      name: M.LADDER.names[rank % M.LADDER.names.length],
+      title: M.LADDER.titles[Math.floor(rank / M.LADDER.names.length) % M.LADDER.titles.length],
+      hp: Math.round(ps.hp * hpMult),
+      qi: Math.round(ps.qi * qiMult),
+      techs,
+      stance: ["balanced", "aggressive", "guarded"][rank % 3],
+      bg: M.LADDER.bgs[rank % M.LADDER.bgs.length],
+      intro: `Rank ${rank + 1} of the ladder — ${M.LADDER.titles[Math.floor(rank / M.LADDER.names.length) % M.LADDER.titles.length]} who answers your name.`,
+      avatar: {
+        skin: pick(M.AVATAR_COLORS.skin, 3),
+        hair: pick(M.AVATAR_COLORS.hair, 5),
+        robe: pick(M.AVATAR_COLORS.robe, 7),
+        style: M.LADDER.styles[rank % M.LADDER.styles.length],
+        accessory: ["none", "headband", "hat"][rank % 3],
+        beard: "none",
+        scar: rank % 4 === 1
+      }
+    };
+  };
+
+  engine.beginLadder = function (stance) {
+    const r = engine.ladderRival(engine.save.ladderRank || 0);
+    startDuel({
+      mode: "ladder",
+      bg: r.bg,
+      rival: r,
+      stance,
+      log: [[`The ladder calls — <b>${r.name}</b>, ${r.title} (rank ${r.rank + 1}).`, "gold"]]
+    });
   };
 
   function tribulationTechs(realmIndex) {
@@ -516,34 +584,21 @@ window.M = window.M || {};
     const fails = Math.min(6, engine.save.majorFails || 0);
     const demonHp = Math.round(target.hp * (1 - 0.08 * fails));
     const demonQi = Math.round(target.qi * (1 - 0.03 * fails));
-    const ps = engine.playerStats();
-    engine.duel = {
-      rivalIndex: -1,
+    const lines = [[`The tribulation gathers. To reach <b>${target.name}</b>, you must break your inner demon.`, "gold"]];
+    if (fails > 0) lines.push([`Past attempts grant <b>+${fails * 10}% insight</b>. The demon is ${fails * 8}% weaker.`, "good"]);
+    startDuel({
       mode: "tribulation",
+      bg: "tribulation",
       insight: fails,
-      player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
-      rival: makeFighter("Inner Demon", demonHp, demonQi, tribulationTechs(nextLevel), {
-        skin: "#9fb4c7", hair: "#dfe8f0", robe: "#1b2b44",
-        style: "hood", accessory: "none", beard: "none", scar: true
-      }),
-      stance: "balanced",
-      attacker: "player",
-      phase: "choose",
-      pending: null,
-      deadline: 0,
-      log: [],
-      result: null,
-      choices: null,
-      chosen: null,
-      newRealm: null,
-      lastHit: null
-    };
-    engine.duel.player.stance = "balanced";
-    engine.duel.rival.stance = "balanced";
-    engine.duel.player.insight = fails;
-    log(`The tribulation gathers. To reach <b>${target.name}</b>, you must break your inner demon.`, "gold");
-    if (fails > 0) log(`Past attempts grant <b>+${fails * 10}% insight</b>. The demon is ${fails * 8}% weaker.`, "good");
-    engine.onChange();
+      rival: {
+        name: "Inner Demon", hp: demonHp, qi: demonQi, techs: tribulationTechs(nextLevel), stance: "balanced",
+        avatar: {
+          skin: "#9fb4c7", hair: "#dfe8f0", robe: "#1b2b44",
+          style: "hood", accessory: "none", beard: "none", scar: true
+        }
+      },
+      log: lines
+    });
   };
 
   engine.playerAttack = function (id) {
@@ -951,6 +1006,32 @@ window.M = window.M || {};
         engine.save.losses++;
         engine.save.majorFails = (engine.save.majorFails || 0) + 1;
         if (result !== "forfeit") addFace(-4);
+      }
+      d.faceGain = (engine.save.face || 0) - faceBefore;
+      engine.persist();
+      engine.onChange();
+      return;
+    }
+
+    if (d.mode === "ladder") {
+      if (result === "win") {
+        engine.save.wins++;
+        engine.save.ladderRank = (engine.save.ladderRank || 0) + 1;
+        const rank = engine.save.ladderRank;
+        d.rank = rank;
+        d.coinsGain = Math.round((M.LADDER.purse + M.LADDER.pursePerRank * (rank - 1)) * (1 + (engine.faceRank().purse || 0) / 100));
+        engine.save.coins = (engine.save.coins || 0) + d.coinsGain;
+        engine.save.drills = (engine.save.drills || 0) + M.LADDER.drills;
+        d.drillsGain = M.LADDER.drills;
+        engine.addXp(M.LADDER.xp + M.LADDER.xpPerRank * (rank - 1));
+        addFace(M.FACE.winBase + Math.min(5, rank) * 2);
+        if (engine.save.sect) {
+          engine.save.sectPoints = (engine.save.sectPoints || 0) + M.SECT_POINTS_PER_WIN;
+          d.sectPoint = M.SECT_POINTS_PER_WIN;
+        }
+      } else {
+        engine.save.losses++;
+        if (result !== "forfeit") { engine.addXp(10); addFace(-M.FACE.loss); }
       }
       d.faceGain = (engine.save.face || 0) - faceBefore;
       engine.persist();

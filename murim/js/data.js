@@ -280,7 +280,31 @@ M.MANUAL = {
 M.ITEM = { maxStack: 99, manualPrefix: "manual:" };
 
 /* Screens the router can show outside a duel. Implementations live in js/views.js. */
-M.VIEWS = ["home"];
+M.VIEWS = ["home", "ladder"];
+M.VIEW_LABELS = { home: "Home", ladder: "Ladder" };
+
+/* The ladder: an endless board of ranked challengers generated from your rank.
+   Challengers are matched to your realm, so rank is the difficulty, not raw stats. */
+M.LADDER = {
+  preview: 4,
+  tierEvery: 4,
+  hpFloor: 0.9, hpStep: 0.05, hpCap: 1.15,
+  qiFloor: 0.9, qiStep: 0.03, qiCap: 1.1,
+  purse: 22, pursePerRank: 4,
+  xp: 60, xpPerRank: 12,
+  drills: 1,
+  names: [
+    "Black Crane", "Iron Widow", "Autumn Fang", "Grey Wolf",
+    "Silent Bell", "Twin Rivers", "Red Kite", "Broken Spear",
+    "Pale Tiger", "Nine Coins", "Cold Kettle", "Stone Lotus"
+  ],
+  titles: [
+    "Ranked Challenger", "Drifting Blade", "Hall Enforcer", "Escort Captain",
+    "Arena Regular", "Backstreet Champion", "Contender", "Wandering Fist"
+  ],
+  bgs: ["pass", "bamboo", "temple", "night", "plum", "cloud", "swamp", "snow", "poison", "demon"],
+  styles: ["topknot", "long", "braid", "wild", "bald", "hood"]
+};
 
 /* Every art has a turn cooldown; repeated use builds proficiency that shortens it. */
 M.COOLDOWN = {

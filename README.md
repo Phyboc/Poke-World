@@ -75,6 +75,14 @@ Ten stages, each with a distinct school and portrait: Bandit Scout, Rogue Blade,
 
 Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Saint, Demon Cult Elder; the Elder has two extra phases). Crossing a health threshold shifts their stance, restores Qi and adds techniques, shown by phase pips on their plate and a red enrage aura.
 
+## The ranking ladder
+
+- Beside the ten-stage trial sits an endless **ladder** of ranked challengers. A new save starts at rank 1, beating the challenger for your rank promotes you one step, and the board shows the next four ranks — the rest stay sealed.
+- Challengers are **generated from the rank**, so a given rank always fields the same fighter. Their HP and Qi are matched to your realm: 90% of yours at the bottom, rising to 115%.
+- Their kits start at tier 1 arts and reach a higher tier every 4 ranks, always including at least one art of that tier; they carry five attacks and one support art.
+- A ladder win pays coins, XP, one training session and Face, but never a draft or a sect point. A loss costs a little Face. Only your rank persists — a duel in progress is not saved.
+- The header shows your rank, and the **Ladder** tab beside **Home** opens the board.
+
 ## Saves
 
 - Progress lives in `localStorage` under `murim_duel_v2`.
@@ -83,7 +91,7 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 
 ## In-game help
 
-- **Codex** (header button) explains the counter ring, guard/dodge, movement arts and the training yard, cooldowns and proficiency, the library and study, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
+- **Codex** (header button) explains the counter ring, guard/dodge, movement arts and the training yard, cooldowns and proficiency, the library, shelf and study, the ranking ladder, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
 - A **first-duel tutorial** appears once on a new save and covers the same ground in four short steps.
 
 ## Roadmap
@@ -100,7 +108,7 @@ murim/
   js/data.js      schools, 50 techniques (incl. 5 ultimates and 4 movement arts), 10 rivals, sects, realms, palettes
   js/avatar.js    procedural pixel sprites (56×64, 2-frame idle, palette swaps)
   js/engine.js    duel rules, flow, statuses, XP/realms, items, save/migrate, AI
-  js/views.js     home screen in sections, stance picker, avatar editor
+  js/views.js     home screen in sections, ladder board, stance picker, avatar editor
   js/ui.js        render dispatch, duel, results, codex, tutorial
   js/main.js      boot, tutorial trigger
 ```
