@@ -36,6 +36,7 @@ window.M = window.M || {};
       breakthroughs: 0,
       learned: M.STARTING.slice(),
       mastery: {},
+      prof: {},
       avatar: Object.assign({}, M.DEFAULT_AVATAR)
     };
   }
@@ -80,6 +81,13 @@ window.M = window.M || {};
         if (M.TECH[id] && Number.isFinite(raw.mastery[id])) out.mastery[id] = raw.mastery[id];
       }
     }
+    if (raw.prof && typeof raw.prof === "object") {
+      for (const id of Object.keys(raw.prof)) {
+        if (M.TECH[id] && Number.isFinite(raw.prof[id])) {
+          out.prof[id] = Math.max(0, Math.min(M.COOLDOWN.max, Math.floor(raw.prof[id])));
+        }
+      }
+    }
     if (raw.avatar && typeof raw.avatar === "object") {
       out.avatar = Object.assign({}, M.DEFAULT_AVATAR, raw.avatar);
     }
@@ -116,6 +124,62 @@ window.M = window.M || {};
     return Math.min(3, Math.floor(uses / 4));
   }
 
+  /* ---------- cooldown and proficiency ---------- */
+  engine.techProf = function (id) {
+    return Math.max(0, Math.min(M.COOLDOWN.max, (engine.save.prof || {})[id] || 0));
+  };
+
+  function baseCooldown(id) {
+    const t = M.TECH[id];
+    if (!t || t.kind === "move") return 0;
+    if (t.ult) return M.COOLDOWN.ult;
+    if ((t.kind || "attack") !== "attack") return M.COOLDOWN.support;
+    return M.COOLDOWN.byTier[Math.max(1, Math.min(3, t.tier || 1))];
+  }
+
+  /* Proficiency cuts one turn at 40 and a second at 80. */
+  engine.techCooldown = function (id) {
+    let cd = baseCooldown(id);
+    const prof = engine.techProf(id);
+    for (const cut of M.COOLDOWN.cuts) if (prof >= cut.at) cd -= cut.by;
+    return Math.max(0, cd);
+  };
+
+  engine.techReady = function (f, id) {
+    return !f || !f.cd || !(f.cd[id] > 0);
+  };
+
+  engine.techCdLeft = function (f, id) {
+    return f && f.cd && f.cd[id] > 0 ? f.cd[id] : 0;
+  };
+
+  engine.techCooldownFor = function (f, id) {
+    return f && engine.duel && f === engine.duel.player ? engine.techCooldown(id) : baseCooldown(id);
+  };
+
+  function startCooldown(f, id) {
+    if (!f || !f.cd) return;
+    const cd = engine.techCooldownFor(f, id);
+    if (cd > 0) f.cd[id] = cd;
+    else delete f.cd[id];
+  }
+
+  function gainProficiency(id) {
+    const s = engine.save;
+    const t = M.TECH[id];
+    if (!s || !t || t.kind === "move") return;
+    s.prof = s.prof || {};
+    s.prof[id] = Math.min(M.COOLDOWN.max, (s.prof[id] || 0) + M.COOLDOWN.gain);
+  }
+
+  function beginTurn(f) {
+    if (!f || !f.cd) return;
+    for (const id of Object.keys(f.cd)) {
+      f.cd[id] = Math.max(0, f.cd[id] - 1);
+      if (!f.cd[id]) delete f.cd[id];
+    }
+  }
+
   function powerOf(id) {
     const t = M.TECH[id];
     if (!t || !t.power) return 0;
@@ -136,7 +200,9 @@ window.M = window.M || {};
       heal: t.heal || 0,
       effect: t.effect || null,
       ult: !!t.ult,
-      rank: t.ult ? 0 : rankOf(id)
+      rank: t.ult ? 0 : rankOf(id),
+      cd: baseCooldown(id),
+      prof: engine.techProf(id)
     };
   };
 
@@ -151,7 +217,7 @@ window.M = window.M || {};
       name, hp, maxHp: hp, qi, maxQi: qi,
       techs: techs.slice(), avatar,
       guard: 0, focus: 0, bleed: 0, burn: 0, weaken: 0,
-      flow: 0, lastSchool: null, insight: 0
+      flow: 0, lastSchool: null, insight: 0, cd: {}
     };
   }
 
@@ -483,16 +549,20 @@ window.M = window.M || {};
     const t = M.TECH[id];
     if (!t || d.player.qi < t.cost) return;
     if (t.ult && d.player.flow < 100) return;
+    if (!engine.techReady(d.player, id)) return;
 
     if (isSupport(t)) {
       d.player.qi -= t.cost;
       useSupport(d.player, id);
       bumpMastery(id);
+      gainProficiency(id);
+      startCooldown(d.player, id);
       log(`You use <b>${t.name}</b> — <span class="good">${supportText(id)}</span>`, "good");
       endTurn();
       return;
     }
 
+    startCooldown(d.player, id);
     d.pending = id;
     d.phase = "counter";
     engine.onChange();
@@ -502,13 +572,14 @@ window.M = window.M || {};
   engine.playerCounter = function (id) {
     const d = engine.duel;
     if (!d || d.phase !== "counter" || d.attacker !== "rival") return;
+    if (!engine.techReady(d.player, id)) return;
     resolve(id);
   };
 
   engine.timeoutCounter = function () {
     const d = engine.duel;
     if (!d || d.phase !== "counter" || d.attacker !== "rival") return;
-    const aff = d.player.techs.filter(id => M.TECH[id].cost <= d.player.qi);
+    const aff = d.player.techs.filter(id => M.TECH[id].cost <= d.player.qi && engine.techReady(d.player, id));
     const pick = aff.length ? aff[Math.floor(Math.random() * aff.length)] : "__breath";
     log(`Too slow! You lash out with <b>${M.TECH[pick] ? M.TECH[pick].name : "a desperate breath"}</b>.`, "bad");
     resolve(pick);
@@ -519,6 +590,7 @@ window.M = window.M || {};
     d.attacker = d.attacker === "player" ? "rival" : "player";
     d.pending = null;
     d.phase = "choose";
+    beginTurn(d.attacker === "player" ? d.player : d.rival);
     engine.persist();
     engine.onChange();
     if (d.attacker === "rival") setTimeout(rivalAttack, 600);
@@ -532,9 +604,10 @@ window.M = window.M || {};
     /* unleash a school ultimate when charged */
     if (r.flow >= 100) {
       const cats = Array.from(new Set(r.techs.map(id => M.TECH[id].cat).filter(c => c && c !== "inner")));
-      const ults = cats.map(c => M.ULT_BY_CAT[c]).filter(id => id && r.qi >= M.TECH[id].cost);
+      const ults = cats.map(c => M.ULT_BY_CAT[c]).filter(id => id && r.qi >= M.TECH[id].cost && engine.techReady(r, id));
       if (ults.length) {
         const pick = ults[Math.floor(Math.random() * ults.length)];
+        startCooldown(r, pick);
         log(`<b>${r.name}</b>'s flow peaks — <span class="gold">${M.TECH[pick].name}</span> is unleashed!`, "gold");
         d.pending = pick;
         d.phase = "counter";
@@ -544,11 +617,12 @@ window.M = window.M || {};
     }
 
     /* wounded rivals may stop to heal */
-    const healIds = r.techs.filter(id => M.TECH[id].kind === "heal" && r.qi >= M.TECH[id].cost);
+    const healIds = r.techs.filter(id => M.TECH[id].kind === "heal" && r.qi >= M.TECH[id].cost && engine.techReady(r, id));
     if (r.hp < r.maxHp * 0.35 && healIds.length && Math.random() < 0.55) {
       const id = healIds[0];
       r.qi -= M.TECH[id].cost;
       useSupport(r, id);
+      startCooldown(r, id);
       log(`<b>${r.name}</b> uses ${M.TECH[id].name} — <span class="good">${supportText(id)}</span>`, "good");
       endTurn();
       return;
@@ -556,7 +630,7 @@ window.M = window.M || {};
 
     const options = r.techs.filter(id => {
       const t = M.TECH[id];
-      return !isSupport(t) && t.cost <= r.qi;
+      return !isSupport(t) && t.cost <= r.qi && engine.techReady(r, id);
     });
     if (!options.length) {
       r.qi = Math.min(r.maxQi, r.qi + 22);
@@ -568,6 +642,7 @@ window.M = window.M || {};
       const t = M.TECH[id];
       return 1 + t.power / 14 - (r.qi < t.cost + 6 ? 0.4 : 0);
     });
+    startCooldown(r, pick);
     d.pending = pick;
     d.phase = "counter";
     engine.onChange();
@@ -592,13 +667,13 @@ window.M = window.M || {};
 
     const counters = r.techs.filter(id => {
       const t = M.TECH[id];
-      return !isSupport(t) && M.BEATS[t.cat] === atk.cat && t.cost <= r.qi;
+      return !isSupport(t) && M.BEATS[t.cat] === atk.cat && t.cost <= r.qi && engine.techReady(r, id);
     });
     let pick;
     if (counters.length && Math.random() < 0.72) {
       pick = counters[Math.floor(Math.random() * counters.length)];
     } else {
-      const aff = r.techs.filter(id => M.TECH[id].cost <= r.qi);
+      const aff = r.techs.filter(id => M.TECH[id].cost <= r.qi && engine.techReady(r, id));
       pick = aff.length ? aff[Math.floor(Math.random() * aff.length)] : "__breath";
     }
     resolve(pick);
@@ -659,17 +734,22 @@ window.M = window.M || {};
         if (isSupport(defTech)) {
           useSupport(defender, defId);
           mitigate = defTech.mitigate != null ? defTech.mitigate : 1;
-          if (defender === d.player) bumpMastery(defId);
+          if (defender === d.player) { bumpMastery(defId); gainProficiency(defId); }
+          startCooldown(defender, defId);
         } else {
           countered = M.BEATS[defTech.cat] === atkTech.cat;
-          if (defender === d.player) bumpMastery(defId);
+          if (defender === d.player) { bumpMastery(defId); gainProficiency(defId); }
+          startCooldown(defender, defId);
         }
       } else {
         defTech = null;
       }
     }
 
-    if (attacker === d.player && !atkTech.ult) bumpMastery(atkId);
+    if (attacker === d.player) {
+      if (!atkTech.ult) bumpMastery(atkId);
+      gainProficiency(atkId);
+    }
 
     const guardBreak = atkTech.effect === "guardBreak";
     const qFactor = attacker.qi / attacker.maxQi;

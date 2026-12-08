@@ -24,6 +24,7 @@ The server binds to `127.0.0.1` only. You can also open `murim/index.html` direc
 8. **Defend instead of answering:** **Guard** (4 Qi) takes 55% less damage and grants +5 Flow; **Dodge** (3 Qi) rolls `12% + 8×your movement score − 5×their movement score`, clamped 5–65%. A clean dodge evades entirely and grants +10 Flow; a failed dodge takes 20% extra damage.
 9. **Movement arts** are passive drafts (Light Step, Swallow Skim, Cloud Step, Shadowless Stride). Their rank and tier feed the movement score, so better arts and mastery raise dodge chance against every rival — while a swift rival lowers it.
 10. **Coins** drop from every strike that lands, wins pay a purse, and forfeiting a duel costs 15% of your coins.
+11. **Cooldowns and proficiency.** Every attack and support art goes on cooldown after use — tier 1 for 2 turns, tier 2 for 3, tier 3 for 4, support arts for 2 and ultimates for 5. Cooldowns tick down at the start of your next turn; a cooling art is dimmed, shows `CD n`, and cannot attack or counter. Guard, Dodge and movement arts have no cooldown. Each use also adds **+2 proficiency** (per art, 0–100, saved permanently); at **40** the art's cooldown drops by one turn and at **80** by two.
 
 ### School ultimates
 
@@ -73,8 +74,12 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 
 ## In-game help
 
-- **Codex** (header button) explains the counter ring, guard/dodge, movement arts and the training yard, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
+- **Codex** (header button) explains the counter ring, guard/dodge, movement arts and the training yard, cooldowns and proficiency, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
 - A **first-duel tutorial** appears once on a new save and covers the same ground in four short steps.
+
+## Roadmap
+
+The build plan lives in [ROADMAP.md](ROADMAP.md): finished systems, the item in progress and the ones queued behind it, each with acceptance criteria.
 
 ## Project structure
 

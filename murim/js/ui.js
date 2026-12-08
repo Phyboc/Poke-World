@@ -576,9 +576,11 @@ window.M = window.M || {};
         const t = M.TECH[uid];
         const c = M.CATS[cat];
         const b = el("button", "tech ult");
-        b.disabled = fighter.qi < t.cost;
+        const cdLeft = M.engine.techCdLeft(fighter, uid);
+        b.disabled = fighter.qi < t.cost || cdLeft > 0;
+        if (cdLeft > 0) b.classList.add("cooling");
         b.innerHTML = `
-          <span class="tname" style="color:${c.color}">${c.icon} ${t.name} <span class="ult-tag">ULTIMATE</span></span>
+          <span class="tname" style="color:${c.color}">${c.icon} ${t.name} <span class="ult-tag">ULTIMATE</span> <span class="cd-chip${cdLeft ? " hot" : ""}">${cdLeft ? `CD ${cdLeft}` : `CD ${M.engine.techCooldownFor(fighter, uid)}`}</span></span>
           <span class="tmeta">${c.name} · ${t.cost} Qi · ${t.power} pwr</span>
         `;
         b.addEventListener("click", () => onPick(uid));
@@ -601,11 +603,15 @@ window.M = window.M || {};
       const support = v.kind !== "attack";
       const c = M.CATS[v.cat];
       const isCounter = !!counterSchool && !support && v.cat === counterSchool;
-      const b = el("button", "tech" + (support ? " support-tech" : "") + (isCounter ? " counter-option" : "") + (counterCat && !support && !isCounter ? " no-counter" : ""));
-      b.disabled = fighter.qi < v.cost;
-      b.title = counterCat
-        ? (isCounter ? `Counter — reduces incoming ${M.CATS[counterCat].name} damage to 35%` : support ? "Support art — does not counter" : "Does not counter this incoming art — full damage")
-        : "";
+      const cdLeft = M.engine.techCdLeft(fighter, id);
+      const cdFor = M.engine.techCooldownFor(fighter, id);
+      const isPlayer = !!(M.engine.duel && fighter === M.engine.duel.player);
+      const b = el("button", "tech" + (support ? " support-tech" : "") + (isCounter ? " counter-option" : "") + (counterCat && !support && !isCounter ? " no-counter" : "") + (cdLeft > 0 ? " cooling" : ""));
+      b.disabled = fighter.qi < v.cost || cdLeft > 0;
+      const titleBits = [];
+      if (counterCat) titleBits.push(isCounter ? `Counter — reduces incoming ${M.CATS[counterCat].name} damage to 35%` : support ? "Support art — does not counter" : "Does not counter this incoming art — full damage");
+      titleBits.push(`Cooldown ${cdFor} turns · proficiency ${isPlayer ? v.prof : 0}/100 — 1 turn shorter at 40, 2 at 80`);
+      b.title = titleBits.join(" · ");
 
       let meta;
       if (support) {
@@ -620,8 +626,9 @@ window.M = window.M || {};
       }
 
       b.innerHTML = `
-        <span class="tname" style="color:${c.color}">${c.icon} ${v.name}${v.rank ? ` <span class="rank">+${v.rank}</span>` : ""}${isCounter ? ` <span class="counter-tag">COUNTER</span>` : ""}</span>
+        <span class="tname" style="color:${c.color}">${c.icon} ${v.name}${v.rank ? ` <span class="rank">+${v.rank}</span>` : ""}${isCounter ? ` <span class="counter-tag">COUNTER</span>` : ""} <span class="cd-chip${cdLeft ? " hot" : ""}">${cdLeft ? `CD ${cdLeft}` : `CD ${cdFor}`}</span></span>
         <span class="tmeta">${meta}</span>
+        ${isPlayer ? `<span class="prof-track" title="Proficiency ${v.prof}/100"><i style="width:${v.prof}%"></i></span>` : ""}
       `;
       b.addEventListener("click", () => onPick(id));
       grid.appendChild(b);
@@ -812,6 +819,11 @@ window.M = window.M || {};
         </ul>
         <p>Bought manuals are learned immediately, so a "book" is a shop purchase rather than an item you carry and read. Movement arts are passive and follow the same paths. <b>Ultimates are never learned or drafted</b> — they appear at 100 Flow for schools you already know.</p>
         <p class="small muted">There is no separate library or reading system yet. If you want one, the natural version is: manuals drop as items, sit in a library, and take training time to study — one of the roadmap upgrades, not a current mechanic.</p>
+      </section>
+      <section class="codex-section">
+        <h3>Cooldowns and proficiency</h3>
+        <p>Every attack and support art has a <b>turn cooldown</b> after use: tier 1 ${M.COOLDOWN.byTier[1]} turns, tier 2 ${M.COOLDOWN.byTier[2]}, tier 3 ${M.COOLDOWN.byTier[3]}, support ${M.COOLDOWN.support}, ultimates ${M.COOLDOWN.ult}. Cooldowns tick down at the start of your next turn. A cooling art is dimmed, cannot attack or counter, and shows <b>CD n</b>; Guard, Dodge and movement arts have no cooldown.</p>
+        <p>Each use also adds <b>+${M.COOLDOWN.gain} proficiency</b> (0–100). At <b>40</b> proficiency the art's cooldown drops by 1 turn, and at <b>80</b> by 2 — every technique card shows its cooldown and a proficiency bar. Proficiency is per art and permanent across duels.</p>
       </section>
       <section class="codex-section">
         <h3>Guard, dodge and movement arts</h3>
