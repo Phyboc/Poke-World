@@ -228,6 +228,31 @@ window.M = window.M || {};
     }));
     panel.appendChild(shop);
 
+    const libraryIds = s.learned.filter(id => M.TECH[id] && M.TECH[id].kind !== "move" && !M.TECH[id].ult);
+    const library = el("div", "yard-card library-card");
+    library.innerHTML = `
+      <div class="yard-head"><span class="sub">Library · study manuals</span><span class="small muted">${s.coins || 0} coins</span></div>
+      <div class="small muted">Study an art you own to build proficiency without a duel: +${M.STUDY.gain} per session. Higher tiers cost more, and every 10 proficiency raises the price. At 40 and 80 proficiency its cooldown falls.</div>
+      <div class="yard-list">${libraryIds.map(id => {
+        const t = M.TECH[id];
+        const prof = M.engine.techProf(id);
+        const maxed = prof >= M.COOLDOWN.max;
+        const cost = M.engine.studyCost(id);
+        const cd = M.engine.techCooldown(id);
+        const cut = prof >= 80 ? "2 turns shorter" : prof >= 40 ? "1 turn shorter" : "full cooldown";
+        const action = maxed
+          ? `<span class="sect-owned">Mastered</span>`
+          : `<button class="btn" data-study="${id}" ${(s.coins || 0) < cost ? "disabled" : ""}>Study · ${cost} coins</button>`;
+        return `<div class="yard-row"><div class="yard-body"><div class="yard-name">${t.name} <span class="small muted">tier ${t.tier || 1}</span></div>
+          <div class="small muted">CD ${cd} turn${cd === 1 ? "" : "s"} · prof ${prof}/${M.COOLDOWN.max} · ${cut}</div>
+          <span class="prof-track" title="Proficiency ${prof}/100"><i style="width:${prof}%"></i></span></div>${action}</div>`;
+      }).join("") || `<div class="small muted">No manuals yet — win a draft or buy one from the peddler.</div>`}</div>`;
+    library.querySelectorAll("[data-study]").forEach(b => b.addEventListener("click", () => {
+      const res = M.engine.study(b.dataset.study);
+      toast(res.ok ? `${res.name}: +${res.gain} proficiency (${res.prof}/100 · CD ${res.cd}).` : res.msg);
+    }));
+    panel.appendChild(library);
+
     const list = el("div", "rivals");
     M.RIVALS.forEach((r, i) => {
       const unlocked = i < s.unlocked;
@@ -818,7 +843,7 @@ window.M = window.M || {};
           <li><b>Joining a sect</b> — grants that sect's opening art and a lesson point; further lessons are permanent passives, not new arts.</li>
         </ul>
         <p>Bought manuals are learned immediately, so a "book" is a shop purchase rather than an item you carry and read. Movement arts are passive and follow the same paths. <b>Ultimates are never learned or drafted</b> — they appear at 100 Flow for schools you already know.</p>
-        <p class="small muted">There is no separate library or reading system yet. If you want one, the natural version is: manuals drop as items, sit in a library, and take training time to study — one of the roadmap upgrades, not a current mechanic.</p>
+        <p>Every art you own also sits in the <b>library</b> on the home screen. Between duels you can <b>study</b> an art for coins: each session adds ${M.STUDY.gain} proficiency. Higher tiers cost more, and the price rises as the art's proficiency grows. A study session follows the same cuts as combat use — one turn shorter at 40 proficiency, two at 80.</p>
       </section>
       <section class="codex-section">
         <h3>Cooldowns and proficiency</h3>

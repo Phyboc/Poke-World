@@ -60,6 +60,13 @@ Ultimates cannot be drafted or mastered, and a counter only cuts them to 60%.
 - The **training yard** turns victories into movement training: every win grants 2 sessions, and each session spends coins (10/15/25 by current rank) to add mastery to a movement art you choose. This is the only way to rank a lower-tier art once a higher-tier one is known.
 - The **Wandering Peddler** sells three manuals for coins. Stock is fixed until your next victory, each manual can be bought once, and prices rise with tier. Movement-art manuals cost extra. The stock pool is limited by the stages you have unlocked.
 
+### Library and study
+
+- Every attack and support art you own appears in the home-screen **library**, with its current cooldown, proficiency bar and how many turns proficiency has cut.
+- **Study** an art between duels for coins to add **4 proficiency** per session. Higher tiers cost more, and the price rises as that art's proficiency grows, so a study session is a shortcut for coins rather than a free path to mastery.
+- Study follows the combat thresholds: at 40 proficiency the art's cooldown drops by one turn, and at 80 by two.
+- Movement arts have no proficiency; rank them in the **training yard** instead.
+
 ## Rivals
 
 Ten stages, each with a distinct school and portrait: Bandit Scout, Rogue Blade, Iron Monk, Silent Fingers, Twin Palm Adept, Crimson Swordsman, Shadow Blade, Venom Sage, Sword Saint, and the Demon Cult Elder. Defeating a stage unlocks the next and offers a draft of two new arts.
@@ -74,7 +81,7 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 
 ## In-game help
 
-- **Codex** (header button) explains the counter ring, guard/dodge, movement arts and the training yard, cooldowns and proficiency, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
+- **Codex** (header button) explains the counter ring, guard/dodge, movement arts and the training yard, cooldowns and proficiency, the library and study, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
 - A **first-duel tutorial** appears once on a new save and covers the same ground in four short steps.
 
 ## Roadmap

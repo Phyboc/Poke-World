@@ -1042,6 +1042,34 @@ window.M = window.M || {};
     return { ok: true, name: M.TECH[id].name, price: offer.price };
   };
 
+  /* ---------- library and study ---------- */
+  engine.studyCost = function (id) {
+    const t = M.TECH[id];
+    if (!t) return 0;
+    const tier = Math.max(1, Math.min(3, t.tier || 1));
+    return M.STUDY.costByTier[tier] + Math.floor(engine.techProf(id) / 10) * M.STUDY.perTenProf;
+  };
+
+  /* Coins buy proficiency without a duel; the price climbs with tier and current proficiency. */
+  engine.study = function (id) {
+    const s = engine.save;
+    const t = M.TECH[id];
+    if (!t) return { ok: false, msg: "That art does not exist." };
+    if (!s.learned.includes(id)) return { ok: false, msg: "You have not learned that art." };
+    if (t.kind === "move") return { ok: false, msg: "Movement arts are drilled in the training yard, not studied." };
+    if (t.ult) return { ok: false, msg: "Ultimates cannot be studied." };
+    const before = engine.techProf(id);
+    if (before >= M.COOLDOWN.max) return { ok: false, msg: "That art is already fully proficient." };
+    const cost = engine.studyCost(id);
+    if ((s.coins || 0) < cost) return { ok: false, msg: `A study session costs ${cost} coins — you need ${cost - (s.coins || 0)} more.` };
+    s.coins -= cost;
+    s.prof = s.prof || {};
+    s.prof[id] = Math.min(M.COOLDOWN.max, before + M.STUDY.gain);
+    engine.persist();
+    engine.onChange();
+    return { ok: true, name: t.name, gain: s.prof[id] - before, prof: s.prof[id], cost, cd: engine.techCooldown(id) };
+  };
+
   /* ---------- save transfer ---------- */
   engine.exportSave = function () {
     const payload = Object.assign({}, engine.save, { exportedAt: new Date().toISOString() });

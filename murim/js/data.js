@@ -281,6 +281,9 @@ M.COOLDOWN = {
   cuts: [{ at: 40, by: 1 }, { at: 80, by: 2 }]
 };
 
+/* The library: study an art you own between duels to build proficiency. */
+M.STUDY = { gain: 4, costByTier: { 1: 10, 2: 16, 3: 24 }, perTenProf: 4 };
+
 M.AVATAR_COLORS = {
   skin: ["#f0c9a5", "#e2b98f", "#d2a17c", "#c99570", "#b98a66", "#a8794f"],
   hair: ["#101010", "#231c18", "#3a2c22", "#4a1212", "#2a1f33", "#8a8a8a", "#e8e3d6"],
