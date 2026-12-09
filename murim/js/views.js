@@ -422,6 +422,115 @@ window.M = window.M || {};
     panel.appendChild(foot);
   }
 
+  /* ---------- arena: contracts and the bracket ---------- */
+  views.arena = function (app) {
+    const s = M.engine.save;
+    const dash = el("div", "dash");
+    const main = el("div", "dash-main");
+    const side = el("div", "dash-side");
+    dash.appendChild(main);
+    dash.appendChild(side);
+    app.appendChild(dash);
+    const bracket = el("div", "panel compact bracket-panel");
+    main.appendChild(bracket);
+    bracketPanel(bracket, s);
+    const contracts = el("div", "panel compact");
+    side.appendChild(contracts);
+    contractPanel(contracts, s);
+    const note = el("div", "panel compact");
+    side.appendChild(note);
+    arenaNote(note, s);
+  };
+
+  function bracketPanel(panel, s) {
+    panel.className = "panel compact bracket-panel";
+    const t = M.engine.tournament();
+    const purse = Math.round(M.TOURNAMENT.purse * (1 + (M.engine.faceRank().purse || 0) / 100));
+    panel.innerHTML = `
+      <div class="section-head">
+        <div><div class="sub">The arena</div><div class="section-title">Four-fighter bracket</div></div>
+        <span class="rank-pill gold">${purse} coins</span>
+      </div>
+      <div class="small muted">Semi-final, then the final. A loss closes the bracket. Three entrants are drawn from your realm.</div>
+      <div id="bracketBody"></div>`;
+    const body = panel.querySelector("#bracketBody");
+
+    if (!t) {
+      body.innerHTML = `<div class="bracket-empty">
+        <button class="btn primary" id="enterBracket">Enter the bracket</button>
+        <span class="small muted">The purse pays only if you take both bouts.</span>
+      </div>`;
+      body.querySelector("#enterBracket").addEventListener("click", () => {
+        const res = M.engine.startTournament();
+        if (!res.ok) toast(res.msg);
+        else M.ui.render();
+      });
+      return;
+    }
+
+    const round = t.round === 1 ? 1 : 0;
+    const foe = t.foes[round];
+    const rows = [
+      { label: "Semi-final", you: round === 0, name: t.foes[0].name, done: round === 1 },
+      { label: "Final", you: round === 1, name: t.foes[1].name, done: false }
+    ];
+    body.innerHTML = `
+      <div class="bracket-list">
+        ${rows.map(r => `<div class="bracket-row${r.you ? " cur" : ""}${r.done ? " done" : ""}">
+          <span class="bracket-round">${r.label}</span>
+          <span class="bracket-name">You <em>vs</em> ${r.name}</span>
+          <span class="bracket-tag">${r.done ? "won" : r.you ? "next" : "waiting"}</span>
+        </div>`).join("")}
+      </div>
+      <div class="bracket-feature">
+        <div class="feature-portrait">${M.avatarSVG(foe.avatar, { size: 72 })}</div>
+        <div class="feature-body">
+          <div class="feature-name">${foe.name}</div>
+          <div class="small muted">HP ${foe.hp} · Qi ${foe.qi} · ${foe.techs.length} arts</div>
+          <div class="small muted">${foe.intro}</div>
+        </div>
+        <button class="btn primary feature-go" id="fightBracket">Fight the ${round === 0 ? "semi-final" : "final"}</button>
+      </div>
+      <div class="bracket-foot">
+        <span class="small muted">${round === 0 ? "Win here and the final opens." : `Win here and the ${purse} coins are yours.`}</span>
+        <button class="btn ghost" id="dropBracket">Withdraw</button>
+      </div>`;
+    body.querySelector("#fightBracket").addEventListener("click", () => openStance(foe, st => M.engine.beginTournament(st)));
+    body.querySelector("#dropBracket").addEventListener("click", () => M.engine.abandonTournament());
+  }
+
+  function contractPanel(panel, s) {
+    panel.className = "panel compact";
+    panel.innerHTML = `
+      <div class="section-head">
+        <div><div class="sub">Contracts</div><div class="section-title">One rule, one bout</div></div>
+        <span class="rank-pill">${M.CONTRACTS.length} open</span>
+      </div>
+      <div class="contract-list" id="contractList"></div>`;
+    const list = panel.querySelector("#contractList");
+    M.CONTRACTS.forEach(c => {
+      const row = el("div", "contract-row");
+      row.innerHTML = `
+        <div class="contract-body">
+          <div class="contract-name">${c.name}</div>
+          <div class="small muted">${c.desc}</div>
+          <div class="contract-pay"><span class="gold">${c.coins} coins</span> · ${c.xp} XP · face +${c.face}${s.sect ? " · 1 sect point" : ""}</div>
+        </div>
+        <button class="btn" data-contract="${c.id}">Accept</button>`;
+      row.querySelector("[data-contract]").addEventListener("click", () => {
+        openStance(M.engine.contractRival(c.id), st => M.engine.beginContract(c.id, st));
+      });
+      list.appendChild(row);
+    });
+  }
+
+  function arenaNote(panel, s) {
+    panel.className = "panel compact";
+    panel.innerHTML = `
+      <div class="sub">How the arena pays</div>
+      <div class="small muted" style="margin-top:6px;line-height:1.5">Contracts pay coins, XP, face and a sect point when the rule holds. The bracket pays its purse only at the final. Both draw their fighters from your own realm, so they stay a fair bet beside the trial and the ladder.</div>`;
+  }
+
   /* ---------- ladder ---------- */
   views.ladder = function (app) {
     const s = M.engine.save;

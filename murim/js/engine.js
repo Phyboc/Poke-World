@@ -29,6 +29,7 @@ window.M = window.M || {};
       sectNodes: [],
       items: {},
       ladderRank: 0,
+      tournament: null,
       shopCycle: -1,
       shopIds: [],
       majorFails: 0,
@@ -71,6 +72,10 @@ window.M = window.M || {};
       out.sectNodes = raw.sectNodes.filter(id => M.SECTS[out.sect].nodes.some(n => n.id === id));
     }
     if (Number.isFinite(raw.ladderRank)) out.ladderRank = Math.max(0, Math.floor(raw.ladderRank));
+    if (raw.tournament && typeof raw.tournament === "object" && Array.isArray(raw.tournament.foes)) {
+      const foes = raw.tournament.foes.filter(f => f && f.name && Array.isArray(f.techs)).slice(0, 3);
+      if (foes.length === 3) out.tournament = { round: raw.tournament.round === 1 ? 1 : 0, foes };
+    }
     if (raw.items && typeof raw.items === "object" && !Array.isArray(raw.items)) {
       for (const id of Object.keys(raw.items)) {
         const held = Math.floor(raw.items[id]);
@@ -550,6 +555,9 @@ window.M = window.M || {};
   engine.playerDefend = function (action) {
     const d = engine.duel;
     if (!d || d.phase !== "counter" || d.attacker !== "rival") return;
+    /* A contract can take one defence off the table for the whole bout. */
+    if (action === "guard" && d.contractRule === "noguard") return;
+    if (action === "dodge" && d.contractRule === "nododge") return;
     if (action === "guard") {
       if (d.player.qi < M.GUARD.cost) return;
       resolve("__guard");
@@ -577,6 +585,10 @@ window.M = window.M || {};
       mode: cfg.mode,
       bg: cfg.bg || null,
       insight: cfg.insight || 0,
+      contract: cfg.contract || null,
+      contractRule: cfg.contractRule || null,
+      bracketRound: cfg.bracketRound == null ? null : cfg.bracketRound,
+      turns: 0,
       player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
       rival: makeFighter(cfg.rival.name, cfg.rival.hp, cfg.rival.qi, cfg.rival.techs, cfg.rival.avatar),
       stance: cfg.stance || "balanced",
@@ -672,6 +684,132 @@ window.M = window.M || {};
     });
   };
 
+  /* ---------- the arena: contracts and the bracket ---------- */
+  /* Arena fighters are built from the player's own realm, so the arena stays a
+     fair side track whatever the trial progress is. */
+  function arenaKit(seed) {
+    const lv = engine.save.realmLevel || 0;
+    const tier = Math.min(3, 1 + Math.floor(lv / 5));
+    const pool = Object.keys(M.TECH).filter(id => {
+      const t = M.TECH[id];
+      return !t.ult && (t.kind || "attack") === "attack" && (t.tier || 1) <= tier;
+    });
+    const kit = seededShuffle(pool, seed * 53 + 7).slice(0, 5);
+    kit.push(seededShuffle(["turtleneck", "closewounds", "goldenbell", "onepoint"], seed * 29 + 3)[0]);
+    return kit;
+  }
+
+  function arenaFighter(seed, name, title, bg) {
+    const ps = engine.playerStats();
+    const hpMul = 0.95 + 0.05 * (seed % 3);
+    const qiMul = 0.95 + 0.03 * (seed % 3);
+    const pick = (list, mul) => list[(seed * mul) % list.length];
+    return {
+      name,
+      title,
+      hp: Math.round(ps.hp * hpMul),
+      qi: Math.round(ps.qi * qiMul),
+      techs: arenaKit(seed),
+      stance: ["balanced", "aggressive", "guarded"][seed % 3],
+      bg,
+      intro: `${title} who took the arena's coin for this bout.`,
+      avatar: {
+        skin: pick(M.AVATAR_COLORS.skin, 3),
+        hair: pick(M.AVATAR_COLORS.hair, 5),
+        robe: pick(M.AVATAR_COLORS.robe, 7),
+        style: M.LADDER.styles[seed % M.LADDER.styles.length],
+        accessory: ["none", "headband", "hat"][seed % 3],
+        beard: "none",
+        scar: seed % 4 === 2
+      }
+    };
+  }
+
+  function arenaSeed(extra) {
+    return (engine.save.wins || 0) * 3 + (engine.save.realmLevel || 0) + extra;
+  }
+
+  engine.contractRival = function (id) {
+    const i = Math.max(0, M.CONTRACTS.findIndex(c => c.id === id));
+    const c = M.CONTRACTS[i] || M.CONTRACTS[0];
+    const seed = arenaSeed(i * 7 + 2);
+    const r = arenaFighter(seed, M.LADDER.names[(seed + 5) % M.LADDER.names.length], "Contract Challenger", c.bg);
+    r.intro = `The arena set this bout under the ${c.name} rule. ${c.desc}`;
+    return r;
+  };
+
+  engine.beginContract = function (id, stance) {
+    const c = M.CONTRACTS.find(x => x.id === id);
+    if (!c) return { ok: false, msg: "Unknown contract." };
+    const r = engine.contractRival(c.id);
+    startDuel({
+      mode: "contract",
+      contract: c.id,
+      contractRule: c.rule,
+      bg: c.bg,
+      rival: r,
+      stance,
+      log: [
+        [`The arena calls a contract — <b>${c.name}</b>.`, "gold"],
+        [`Rule: ${c.desc}`, ""]
+      ]
+    });
+    return { ok: true };
+  };
+
+  engine.tournament = function () {
+    return engine.save.tournament || null;
+  };
+
+  function makeBracket() {
+    const base = arenaSeed(11);
+    return {
+      round: 0,
+      foes: [0, 1, 2].map(i => {
+        const seed = base + i * 7 + 1;
+        return arenaFighter(
+          seed,
+          M.LADDER.names[(seed + 2) % M.LADDER.names.length],
+          "Tournament Entrant",
+          M.LADDER.bgs[seed % M.LADDER.bgs.length]
+        );
+      })
+    };
+  }
+
+  engine.startTournament = function () {
+    if (engine.save.tournament) return { ok: false, msg: "A bracket is already open." };
+    engine.save.tournament = makeBracket();
+    engine.persist();
+    engine.onChange();
+    return { ok: true };
+  };
+
+  engine.beginTournament = function (stance) {
+    if (!engine.save.tournament) engine.save.tournament = makeBracket();
+    const t = engine.save.tournament;
+    const round = t.round === 1 ? 1 : 0;
+    const r = t.foes[round];
+    startDuel({
+      mode: "bracket",
+      bracketRound: round,
+      bg: r.bg,
+      rival: r,
+      stance,
+      log: [
+        [`The bracket — <b>${round === 0 ? "semi-final" : "final"}</b> of the arena tournament.`, "gold"],
+        [`<b>${r.name}</b> takes the floor.`, ""]
+      ]
+    });
+    return { ok: true };
+  };
+
+  engine.abandonTournament = function () {
+    engine.save.tournament = null;
+    engine.persist();
+    engine.onChange();
+  };
+
   function tribulationTechs(realmIndex) {
     const maxTier = Math.min(3, 1 + Math.floor(realmIndex / 3));
     const pool = Object.keys(M.TECH).filter(id => {
@@ -708,6 +846,7 @@ window.M = window.M || {};
   engine.playerAttack = function (id) {
     const d = engine.duel;
     if (!d || d.phase !== "choose" || d.attacker !== "player") return;
+    d.turns = (d.turns || 0) + 1;
     if (id === "__breath") {
       gainQi(d.player, 22);
       log(`You settle your breathing. <span class="good">+22 Qi</span>`, "good");
@@ -1160,6 +1299,75 @@ window.M = window.M || {};
         }
       } else {
         engine.save.losses++;
+        if (result !== "forfeit") { engine.addXp(10); addFace(-M.FACE.loss); }
+      }
+      d.faceGain = (engine.save.face || 0) - faceBefore;
+      engine.persist();
+      engine.onChange();
+      return;
+    }
+
+    if (d.mode === "contract") {
+      const c = M.CONTRACTS.find(x => x.id === d.contract) || M.CONTRACTS[0];
+      if (result === "win") {
+        engine.save.wins++;
+        /* The swift contract is won only if the fight ended in time. */
+        const slow = c.rule === "swift" && (d.turns || 0) > c.turns;
+        if (slow) {
+          d.contractFailed = true;
+          engine.addXp(8);
+          addFace(-2);
+        } else {
+          const purse = Math.round(c.coins * (1 + (engine.faceRank().purse || 0) / 100));
+          engine.save.coins = (engine.save.coins || 0) + purse;
+          d.coinsGain = purse;
+          engine.save.drills = (engine.save.drills || 0) + (c.drills || 1);
+          d.drillsGain = c.drills || 1;
+          engine.addXp(c.xp);
+          addFace(c.face);
+          if (engine.save.sect) {
+            engine.save.sectPoints = (engine.save.sectPoints || 0) + M.SECT_POINTS_PER_WIN;
+            d.sectPoint = M.SECT_POINTS_PER_WIN;
+          }
+        }
+      } else {
+        engine.save.losses++;
+        if (result !== "forfeit") { engine.addXp(10); addFace(-M.FACE.loss); }
+      }
+      d.faceGain = (engine.save.face || 0) - faceBefore;
+      engine.persist();
+      engine.onChange();
+      return;
+    }
+
+    if (d.mode === "bracket") {
+      const t = engine.save.tournament;
+      if (result === "win") {
+        engine.save.wins++;
+        const final = !t || t.round >= 1;
+        if (final) {
+          /* The final pays the whole purse; the semi only advances the run. */
+          engine.save.tournament = null;
+          const purse = Math.round(M.TOURNAMENT.purse * (1 + (engine.faceRank().purse || 0) / 100));
+          engine.save.coins = (engine.save.coins || 0) + purse;
+          d.coinsGain = purse;
+          engine.save.drills = (engine.save.drills || 0) + M.TOURNAMENT.drills;
+          d.drillsGain = M.TOURNAMENT.drills;
+          engine.addXp(M.TOURNAMENT.xp);
+          addFace(M.TOURNAMENT.face);
+          if (engine.save.sect) {
+            engine.save.sectPoints = (engine.save.sectPoints || 0) + M.SECT_POINTS_PER_WIN;
+            d.sectPoint = M.SECT_POINTS_PER_WIN;
+          }
+          d.champion = true;
+        } else {
+          t.round = 1;
+          d.nextFoe = t.foes[1].name;
+          engine.addXp(M.TOURNAMENT.xpRound);
+        }
+      } else {
+        engine.save.losses++;
+        engine.save.tournament = null;
         if (result !== "forfeit") { engine.addXp(10); addFace(-M.FACE.loss); }
       }
       d.faceGain = (engine.save.face || 0) - faceBefore;

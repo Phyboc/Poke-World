@@ -280,8 +280,26 @@ M.MANUAL = {
 M.ITEM = { maxStack: 99, manualPrefix: "manual:" };
 
 /* Screens the router can show outside a duel. Implementations live in js/views.js. */
-M.VIEWS = ["home", "ladder"];
-M.VIEW_LABELS = { home: "Home", ladder: "Ladder" };
+M.VIEWS = ["home", "arena", "ladder"];
+M.VIEW_LABELS = { home: "Home", arena: "Arena", ladder: "Ladder" };
+
+/* The arena: one-duel contracts under a rule, and a bracket of four.
+   A contract pays coins, XP, face and a sect point when its rule is kept. */
+M.CONTRACTS = [
+  { id: "nododge", name: "Blade Only", rule: "nododge", bg: "temple",
+    desc: "No dodging. Answer every strike with an art or with Guard.",
+    coins: 30, xp: 28, face: 4, drills: 1 },
+  { id: "noguard", name: "No Shield", rule: "noguard", bg: "bamboo",
+    desc: "No Guard. Read the strike with an art, or slip it with a dodge.",
+    coins: 34, xp: 30, face: 4, drills: 1 },
+  { id: "swift", name: "Swift Kill", rule: "swift", turns: 6, bg: "night",
+    desc: "Win inside six of your turns. A longer fight fails the contract.",
+    coins: 44, xp: 36, face: 6, drills: 2 }
+];
+
+/* The tournament is a bracket of four: you fight the semi-final, then the final.
+   Progress lives in the save, so a refresh mid-bracket does not lose the run. */
+M.TOURNAMENT = { purse: 70, xp: 70, face: 10, drills: 2, xpRound: 20 };
 
 /* The ladder: an endless board of ranked challengers generated from your rank.
    Challengers are matched to your realm, so rank is the difficulty, not raw stats.

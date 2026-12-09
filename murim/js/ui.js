@@ -219,15 +219,17 @@ window.M = window.M || {};
           <div class="timer"><i id="timerFill"></i></div>`;
 
       const actions = el("div", "defend-actions");
+      const noGuard = d.contractRule === "noguard";
+      const noDodge = d.contractRule === "nododge";
       const guard = el("button", "btn", `🛡 Guard · ${M.GUARD.cost} Qi`);
-      guard.disabled = d.player.qi < M.GUARD.cost;
-      guard.title = `Take ${Math.round((1 - M.GUARD.mitigate) * 100)}% less damage`;
+      guard.disabled = d.player.qi < M.GUARD.cost || noGuard;
+      guard.title = noGuard ? "This contract forbids Guard" : `Take ${Math.round((1 - M.GUARD.mitigate) * 100)}% less damage`;
       guard.addEventListener("click", () => M.engine.playerDefend("guard"));
 
       const chance = M.engine.dodgeChance(d.player, d.rival);
       const dodge = el("button", "btn", `💨 Dodge · ${chance}% · ${M.DODGE.cost} Qi`);
-      dodge.disabled = d.player.qi < M.DODGE.cost;
-      dodge.title = "Evade entirely; a failed dodge takes extra damage";
+      dodge.disabled = d.player.qi < M.DODGE.cost || noDodge;
+      dodge.title = noDodge ? "This contract forbids Dodge" : "Evade entirely; a failed dodge takes extra damage";
       dodge.addEventListener("click", () => M.engine.playerDefend("dodge"));
 
       actions.appendChild(guard);
@@ -458,6 +460,21 @@ window.M = window.M || {};
         : d.result === "forfeit"
           ? `You withdraw from the challenge, and <b>${d.penalty || 0} coins</b> are forfeit.`
           : `Your challenger keeps the rank. The board waits for your next challenge.`;
+    } else if (d.mode === "contract") {
+      const c = M.CONTRACTS.find(x => x.id === d.contract) || M.CONTRACTS[0];
+      heading = d.contractFailed ? "Contract Failed" : win ? "Contract Filled" : (d.result === "forfeit" ? "You Yield" : "Contract Lost");
+      body = d.contractFailed
+        ? `You won the fight, but went past <b>${c.turns} turns</b>. The ${c.name} contract pays nothing.`
+        : win
+          ? `The <b>${c.name}</b> rule held${d.coinsGain ? ` — <b>${d.coinsGain} coins</b>` : ""}. The arena will have work again.`
+          : `The contract lapses. ${c.name} needs a cleaner run.`;
+    } else if (d.mode === "bracket") {
+      heading = win ? (d.champion ? "Tournament Won" : "Semi-Final Won") : (d.result === "forfeit" ? "You Yield" : "Knocked Out");
+      body = win
+        ? (d.champion
+            ? `You take the bracket${d.coinsGain ? ` and <b>${d.coinsGain} coins</b>` : ""}. The floor is yours.`
+            : `You advance. <b>${d.nextFoe}</b> waits in the final.`)
+        : "The bracket closes for you. Start a new one from the Arena.";
     } else if(d.result === "forfeit"){
       heading = "You Yield";
       body = `You leave the field. The martial forest remembers, and <b>${d.penalty || 0} coins</b> are forfeit.`;
@@ -500,7 +517,10 @@ window.M = window.M || {};
 
     const foot = el("div", "divider");
     card.appendChild(foot);
-    const cont = el("button", "btn primary", d.mode === "ladder" ? "Return to the Ladder" : "Return to the Trial");
+    const cont = el("button", "btn primary",
+      d.mode === "ladder" ? "Return to the Ladder"
+        : (d.mode === "contract" || d.mode === "bracket") ? "Return to the Arena"
+          : "Return to the Trial");
     cont.id = "continueBtn";
     if (showDraft) cont.disabled = true;
     cont.addEventListener("click", () => {
@@ -591,12 +611,21 @@ window.M = window.M || {};
       <section class="codex-section">
         <h3>Sects and face</h3>
         <p><b>Face</b> is your reputation. Wins raise it, losses and forfeits lower it. Each rank up gives a manual discount and a larger winning purse; the peddler offers up to <b>25% off</b> at Living Legend.</p>
-        <p>A <b>sect</b> is chosen once and never changed. Joining grants its opening art and one lesson point, and every victory (bosses grant two) earns another point for its three-lesson tree. Lessons are permanent passives: extra HP or Qi, school damage, guard, healing, dodge or a low-health defence.</p>
+        <p>A <b>sect</b> is chosen once and never changed. Joining grants its opening art and one lesson point, and every victory (bosses grant two) earns another point for its four-lesson tree. Lessons are permanent passives: extra HP or Qi, school damage, guard, healing, dodge or a low-health defence.</p>
       </section>
       <section class="codex-section">
         <h3>The ranking ladder</h3>
         <p>Beyond the ten-stage trial sits the <b>ladder</b>: an endless board of ranked challengers. You hold <b>rank ${(M.engine.save.ladderRank || 0) + 1}</b>, and beating the challenger for your rank promotes you one step. Challengers are generated from the rank itself, so the board shows who waits above you and a given rank always fields the same fighter.</p>
         <p>They are <b>matched to your realm</b> — about ${Math.round(M.LADDER.hpFloor * 100)}% of your HP for the lowest rank, rising to ${Math.round(M.LADDER.hpCap * 100)}% — and their arts reach a higher tier every ${M.LADDER.tierEvery} ranks. Difficulty and pay both stop at <b>rank ${M.LADDER.capRank + 1}</b>: past it every challenger is the same fight for the same purse (${M.LADDER.purse + M.LADDER.pursePerRank * M.LADDER.capRank} coins and ${M.LADDER.xp + M.LADDER.xpPerRank * M.LADDER.capRank} XP), so the ladder cannot farm coins or XP forever. A ladder win pays coins, XP, ${M.LADDER.drills} training session and face, but never a draft or a sect point; a loss costs a little face.</p>
+      </section>
+      <section class="codex-section">
+        <h3>The arena</h3>
+        <p>The <b>Arena</b> tab holds two short side tracks that pay beside the trial. Both draw their fighters from your own realm, so they stay a fair bet at any stage.</p>
+        <ul>
+          <li><b>Contracts</b> — one duel under one rule: <b>Blade Only</b> (no dodge), <b>No Shield</b> (no guard) or <b>Swift Kill</b> (win inside ${M.CONTRACTS[2].turns} of your turns). A clean win pays coins, XP, face, training sessions and a sect point. Swift Kill pays nothing if the fight runs past its limit.</li>
+          <li><b>The bracket</b> — four fighters, two bouts: semi-final, then final. The purse (${M.TOURNAMENT.purse} coins and ${M.TOURNAMENT.xp} XP) pays only at the final, and a loss closes the run. Bracket progress is saved, so a refresh between bouts keeps it.</li>
+        </ul>
+        <p class="small muted">The arena never advances the trial and never offers a draft. It is where a stalled run earns coins and face.</p>
       </section>
       <section class="codex-section">
         <h3>Flow and school ultimates</h3>

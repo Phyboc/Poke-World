@@ -84,6 +84,12 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 - A ladder win pays coins, XP, one training session and Face, but never a draft or a sect point. A loss costs a little Face. Only your rank persists — a duel in progress is not saved.
 - The header shows your rank, and the **Ladder** tab beside **Home** opens the board.
 
+## The arena
+
+- **Contracts** are single duels under one rule: Blade Only (no dodge), No Shield (no guard) and Swift Kill (win within 6 of your turns). A clean win pays coins, XP, face, training sessions and a sect point; Swift Kill pays nothing if the fight runs long.
+- **The bracket** is four fighters in two rounds: semi-final, then final. The purse pays only at the final, and a loss closes the run. Bracket progress lives in the save (`tournament`), so a refresh between bouts keeps it.
+- Both tracks draw their fighters from your own realm, so they stay fair beside the trial and the ladder.
+
 ## Meridians and qi deviation
 
 - **Insight persists in the save.** A failed tribulation leaves 1 insight point for each of the first 3 attempts at a gate, and entering a new realm leaves 1 more. A clean run gathers 4 points; a struggling one gathers up to 16.
