@@ -449,6 +449,8 @@ body.dueling .stats{display:none}
   border:1px solid #4f6f8a;border-radius:13px;padding:14px;margin:0 0 14px;
   background:linear-gradient(120deg,rgba(30,60,80,.4),rgba(20,24,34,.6))}
 .token-card .bt-title{color:#9fd6ff}
+.grudge-card{border-color:#9c4a44;background:linear-gradient(120deg,rgba(90,30,30,.42),rgba(20,24,34,.6));margin:4px 0 0}
+.grudge-card .bt-title{color:#ffb0a8}
 .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #codexBtn{padding:7px 12px;font-size:12px}
 .codex{max-width:680px;width:100%;max-height:86vh;display:flex;flex-direction:column}

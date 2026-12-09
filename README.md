@@ -93,6 +93,11 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 - **The bracket** is four fighters in two rounds: semi-final, then final. The purse pays only at the final, and a loss closes the run. Bracket progress lives in the save (`tournament`), so a refresh between bouts keeps it.
 - Both tracks draw their fighters from your own realm, so they stay fair beside the trial and the ladder.
 
+## Grudges
+
+- A **trial loss leaves a name behind**. The rival who beat you waits on the home screen as a **grudge**: a rematch for 30 coins plus 6 per stage, 10 face and one training session. A win clears it; a forfeit keeps it but does not harden it.
+- Each further loss to the same rival makes that rival **6% stronger**, up to 3 times. The grudge never blocks the trial, and it lives in `save.nemesis` (`stage`, `boosts`), which migrates on load.
+
 ## Alchemy and pills
 
 - **Spirit herbs** drop from 45% of wins, whatever the mode, and the home-screen herb basket sells one for 18 coins.

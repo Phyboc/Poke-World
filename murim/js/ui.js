@@ -481,6 +481,13 @@ window.M = window.M || {};
             ? `You take the bracket${d.coinsGain ? ` and <b>${d.coinsGain} coins</b>` : ""}. The floor is yours.`
             : `You advance. <b>${d.nextFoe}</b> waits in the final.`)
         : "The bracket closes for you. Start a new one from the Arena.";
+    } else if (d.mode === "nemesis") {
+      heading = win ? "Grudge Settled" : (d.result === "forfeit" ? "You Yield" : "The Grudge Holds");
+      body = win
+        ? `You settle the debt with <b>${d.rival.name}</b>${d.coinsGain ? ` and take <b>${d.coinsGain} coins</b>` : ""}. The name is clear again.`
+        : d.result === "forfeit"
+          ? `You walk away, and <b>${d.penalty || 0} coins</b> go with you. The grudge waits.`
+          : `<b>${d.rival.name}</b> keeps the upper hand. The grudge grows harder, but it still waits on the home screen.`;
     } else if(d.result === "forfeit"){
       heading = "You Yield";
       body = `You leave the field. The martial forest remembers, and <b>${d.penalty || 0} coins</b> are forfeit.`;
@@ -636,6 +643,11 @@ window.M = window.M || {};
           <li><b>The bracket</b> — four fighters, two bouts: semi-final, then final. The purse (${M.TOURNAMENT.purse} coins and ${M.TOURNAMENT.xp} XP) pays only at the final, and a loss closes the run. Bracket progress is saved, so a refresh between bouts keeps it.</li>
         </ul>
         <p class="small muted">The arena never advances the trial and never offers a draft. It is where a stalled run earns coins and face.</p>
+      </section>
+      <section class="codex-section">
+        <h3>Grudges</h3>
+        <p>A trial loss leaves a name behind. The rival who beat you waits on the home screen as a <b>grudge</b>: answer it for <b>${M.NEMESIS.purse} coins</b> plus ${M.NEMESIS.pursePerStage} per stage, <b>${M.NEMESIS.face} face</b> and one training session. A win clears the grudge; a loss keeps it, and each further loss to that rival makes them <b>${Math.round(M.NEMESIS.perBoost * 100)}% stronger</b> (up to ${M.NEMESIS.boosts} times). A forfeit keeps the grudge but does not harden it.</p>
+        <p class="small muted">The grudge never blocks the trial. It is a side debt you may settle when you are ready.</p>
       </section>
       <section class="codex-section">
         <h3>Alchemy and pills</h3>

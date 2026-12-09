@@ -30,6 +30,7 @@ window.M = window.M || {};
     const trial = el("div", "panel compact trial-panel");
     homeTrial(trial, s);
     main.appendChild(trial);
+    homeGrudge(main, s);
 
     const foot = el("div", "foot-row");
     homeFoot(foot, s);
@@ -229,6 +230,25 @@ window.M = window.M || {};
       if (unlocked) tile.addEventListener("click", () => openStance(r, st => M.engine.begin(i, st)));
       strip.appendChild(tile);
     });
+  }
+
+  function homeGrudge(panel, s) {
+    if (!s.nemesis) return;
+    const meta = M.RIVALS[s.nemesis.stage];
+    const rival = M.engine.nemesisRival();
+    if (!meta || !rival) return;
+    const purse = M.NEMESIS.purse + M.NEMESIS.pursePerStage * s.nemesis.stage;
+    const hard = Math.round(M.NEMESIS.perBoost * (s.nemesis.boosts || 0) * 100);
+    const card = el("div", "token-card grudge-card");
+    card.innerHTML = `
+      <div>
+        <div class="sub">A grudge remains</div>
+        <div class="bt-title">${meta.name} · ${meta.title}</div>
+        <div class="small muted">This rival left you on the floor at stage ${s.nemesis.stage + 1}.${hard ? ` They have hardened ${hard}% since.` : ""} A win settles it for ${purse} coins, ${M.NEMESIS.face} face and one training session.</div>
+      </div>
+      <button class="btn gold" id="grudgeBtn">Answer the Grudge</button>`;
+    card.querySelector("#grudgeBtn").addEventListener("click", () => openStance(rival, st => M.engine.beginNemesis(st)));
+    panel.appendChild(card);
   }
 
   function homeSect(panel, s) {

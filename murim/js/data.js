@@ -446,6 +446,13 @@ M.TREASURES = {
   ]
 };
 
+/* A grudge: the trial rival who last put you on the floor waits for a rematch.
+   Every further loss to that rival hardens them, so the debt grows with time. */
+M.NEMESIS = {
+  face: 10, purse: 30, pursePerStage: 6, xp: 60, xpPerStage: 12,
+  boosts: 3, perBoost: 0.06
+};
+
 /* The tournament is a bracket of four: you fight the semi-final, then the final.
    Progress lives in the save, so a refresh mid-bracket does not lose the run. */
 M.TOURNAMENT = { purse: 70, xp: 70, face: 10, drills: 2, xpRound: 20 };

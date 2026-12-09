@@ -32,6 +32,7 @@ window.M = window.M || {};
       pills: {},
       treasures: [],
       equipped: { weapon: null, armor: null, talisman: null },
+      nemesis: null,
       items: {},
       ladderRank: 0,
       tournament: null,
@@ -95,6 +96,12 @@ window.M = window.M || {};
       for (const slot of M.TREASURES.slots) {
         const id = raw.equipped[slot];
         if (out.treasures.includes(id) && treasureById(id).slot === slot) out.equipped[slot] = id;
+      }
+    }
+    if (raw.nemesis && typeof raw.nemesis === "object") {
+      const stage = Math.floor(raw.nemesis.stage);
+      if (stage >= 0 && stage < M.RIVALS.length) {
+        out.nemesis = { stage, boosts: Math.max(0, Math.min(M.NEMESIS.boosts, Math.floor(raw.nemesis.boosts || 0))) };
       }
     }
     if (Number.isFinite(raw.ladderRank)) out.ladderRank = Math.max(0, Math.floor(raw.ladderRank));
@@ -764,6 +771,47 @@ window.M = window.M || {};
       stance,
       log: [[`The duel begins — <b>${r.name}</b> of ${r.title}.`, "gold"]]
     });
+  };
+
+  /* A trial loss leaves a name behind. A second loss to the same rival hardens
+     them a little instead of starting a new grudge. */
+  function setNemesis(index) {
+    const n = engine.save.nemesis;
+    if (n && n.stage === index) {
+      n.boosts = Math.min(M.NEMESIS.boosts, (n.boosts || 0) + 1);
+    } else {
+      engine.save.nemesis = { stage: index, boosts: 0 };
+    }
+  }
+
+  engine.nemesisRival = function () {
+    const n = engine.save.nemesis;
+    if (!n) return null;
+    const meta = M.RIVALS[n.stage];
+    if (!meta) return null;
+    const mul = 1 + M.NEMESIS.perBoost * (n.boosts || 0);
+    return {
+      name: meta.name, title: meta.title, bg: meta.bg, intro: meta.intro,
+      hp: Math.round(meta.hp * mul), qi: Math.round(meta.qi * mul),
+      techs: meta.techs.slice(), stance: meta.stance || "balanced", avatar: meta.avatar
+    };
+  };
+
+  engine.beginNemesis = function (stance) {
+    const n = engine.save.nemesis;
+    const rival = engine.nemesisRival();
+    if (!n || !rival) return { ok: false, msg: "No grudge stands." };
+    startDuel({
+      mode: "nemesis",
+      rivalIndex: n.stage,
+      rival,
+      stance,
+      log: [
+        [`The grudge is answered — <b>${rival.name}</b> remembers the last time.`, "gold"],
+        [`Settle it for ${M.NEMESIS.purse + M.NEMESIS.pursePerStage * n.stage} coins and ${M.NEMESIS.face} face.`, ""]
+      ]
+    });
+    return { ok: true };
   };
 
   /* A rank counts for difficulty and pay only up to the cap, so the endless part is flat. */
@@ -1459,6 +1507,29 @@ window.M = window.M || {};
       d.herbGain = 1;
     }
 
+    if (d.mode === "nemesis") {
+      const stage = d.rivalIndex >= 0 ? d.rivalIndex : 0;
+      if (result === "win") {
+        engine.save.wins++;
+        const purse = Math.round((M.NEMESIS.purse + M.NEMESIS.pursePerStage * stage) * (1 + (engine.faceRank().purse || 0) / 100));
+        engine.save.coins = (engine.save.coins || 0) + purse;
+        d.coinsGain = purse;
+        engine.save.drills = (engine.save.drills || 0) + 1;
+        d.drillsGain = 1;
+        engine.addXp(M.NEMESIS.xp + M.NEMESIS.xpPerStage * stage);
+        addFace(M.NEMESIS.face);
+        engine.save.nemesis = null;
+        d.grudgeSettled = true;
+      } else {
+        engine.save.losses++;
+        if (result !== "forfeit") { engine.addXp(10); addFace(-M.FACE.loss); }
+      }
+      d.faceGain = (engine.save.face || 0) - faceBefore;
+      engine.persist();
+      engine.onChange();
+      return;
+    }
+
     if (d.mode === "tribulation") {
       if (result === "win") {
         engine.save.realmLevel = clampLevel(engine.save.realmLevel + 1);
@@ -1645,7 +1716,7 @@ window.M = window.M || {};
       }
     } else {
       engine.save.losses++;
-      if (result !== "forfeit") { engine.addXp(10); addFace(-M.FACE.loss); }
+      if (result !== "forfeit") { engine.addXp(10); addFace(-M.FACE.loss); setNemesis(d.rivalIndex); }
     }
     d.faceGain = (engine.save.face || 0) - faceBefore;
     engine.persist();
