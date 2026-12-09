@@ -556,7 +556,7 @@ window.M = window.M || {};
       <section class="codex-section">
         <h3>The ranking ladder</h3>
         <p>Beyond the ten-stage trial sits the <b>ladder</b>: an endless board of ranked challengers. You hold <b>rank ${(M.engine.save.ladderRank || 0) + 1}</b>, and beating the challenger for your rank promotes you one step. Challengers are generated from the rank itself, so the board shows who waits above you and a given rank always fields the same fighter.</p>
-        <p>They are <b>matched to your realm</b> — about ${Math.round(M.LADDER.hpFloor * 100)}% of your HP for the lowest rank, rising to ${Math.round(M.LADDER.hpCap * 100)}% — and their arts reach a higher tier every ${M.LADDER.tierEvery} ranks. A ladder win pays coins, XP, ${M.LADDER.drills} training session and face, but never a draft or a sect point; a loss costs a little face.</p>
+        <p>They are <b>matched to your realm</b> — about ${Math.round(M.LADDER.hpFloor * 100)}% of your HP for the lowest rank, rising to ${Math.round(M.LADDER.hpCap * 100)}% — and their arts reach a higher tier every ${M.LADDER.tierEvery} ranks. Difficulty and pay both stop at <b>rank ${M.LADDER.capRank + 1}</b>: past it every challenger is the same fight for the same purse (${M.LADDER.purse + M.LADDER.pursePerRank * M.LADDER.capRank} coins and ${M.LADDER.xp + M.LADDER.xpPerRank * M.LADDER.capRank} XP), so the ladder cannot farm coins or XP forever. A ladder win pays coins, XP, ${M.LADDER.drills} training session and face, but never a draft or a sect point; a loss costs a little face.</p>
       </section>
       <section class="codex-section">
         <h3>Flow and school ultimates</h3>

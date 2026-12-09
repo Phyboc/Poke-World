@@ -284,12 +284,15 @@ M.VIEWS = ["home", "ladder"];
 M.VIEW_LABELS = { home: "Home", ladder: "Ladder" };
 
 /* The ladder: an endless board of ranked challengers generated from your rank.
-   Challengers are matched to your realm, so rank is the difficulty, not raw stats. */
+   Challengers are matched to your realm, so rank is the difficulty, not raw stats.
+   Difficulty and pay both stop at capRank (rank #9): past it every challenger is the
+   same fight for the same purse, so no rank farms coins or XP forever. */
 M.LADDER = {
   preview: 4,
   tierEvery: 4,
   hpFloor: 0.9, hpStep: 0.05, hpCap: 1.15,
   qiFloor: 0.9, qiStep: 0.03, qiCap: 1.1,
+  capRank: 8,
   purse: 22, pursePerRank: 4,
   xp: 60, xpPerRank: 12,
   drills: 1,

@@ -335,15 +335,17 @@ window.M = window.M || {};
   views.ladder = function (app) {
     const s = M.engine.save;
     const rank = s.ladderRank || 0;
+    const step = M.engine.ladderStep(rank);
+    const atCap = step >= M.LADDER.capRank;
     const panel = el("div", "panel ladder-panel");
     const head = el("div", "ladder-head");
     head.innerHTML = `
       <div>
         <div class="sub">Ranking ladder</div>
         <div class="hero-name">Rank ${rank + 1}</div>
-        <div class="small muted">${rank ? `${rank} challenger${rank === 1 ? "" : "s"} put down. ` : ""}Every win promotes you one rank. Challengers are generated to match your realm, and their arts sharpen as you climb.</div>
+        <div class="small muted">${rank ? `${rank} challenger${rank === 1 ? "" : "s"} put down. ` : ""}Every win promotes you one rank. Challengers are generated to match your realm, and their arts sharpen as you climb to <b>rank ${M.LADDER.capRank + 1}</b> — the last rank that changes the fight.</div>
       </div>
-      <div class="small muted ladder-purse">Next purse ${M.LADDER.purse + M.LADDER.pursePerRank * rank} coins · ${M.LADDER.xp + M.LADDER.xpPerRank * rank} XP</div>
+      <div class="small muted ladder-purse">Next purse ${M.LADDER.purse + M.LADDER.pursePerRank * step} coins · ${M.LADDER.xp + M.LADDER.xpPerRank * step} XP${atCap ? " · at the ceiling" : ""}</div>
     `;
     panel.appendChild(head);
     panel.appendChild(el("div", "divider"));
@@ -372,7 +374,7 @@ window.M = window.M || {};
     }
     panel.appendChild(board);
 
-    const foot = el("div", "small muted", "The board keeps no history: only your rank persists, and the challenger for that rank is always the same. Win duels in the trial for drafts and sect points; the ladder pays coins, XP, training sessions and face.");
+    const foot = el("div", "small muted", `The board keeps no history: only your rank persists, and the challenger for that rank is always the same. Past rank ${M.LADDER.capRank + 1} the board stops sharpening: the fight and the purse are the same at every rank, so wins raise your standing, not your income. Win duels in the trial for drafts, sect points and fuller rewards.`);
     foot.style.marginTop = "12px";
     panel.appendChild(foot);
     app.appendChild(panel);

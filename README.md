@@ -80,6 +80,7 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 - Beside the ten-stage trial sits an endless **ladder** of ranked challengers. A new save starts at rank 1, beating the challenger for your rank promotes you one step, and the board shows the next four ranks — the rest stay sealed.
 - Challengers are **generated from the rank**, so a given rank always fields the same fighter. Their HP and Qi are matched to your realm: 90% of yours at the bottom, rising to 115%.
 - Their kits start at tier 1 arts and reach a higher tier every 4 ranks, always including at least one art of that tier; they carry five attacks and one support art.
+- **Difficulty and pay plateau at rank 9.** Past `M.LADDER.capRank` (8, so rank #9) the challenger's HP, Qi and art tier stop rising, and the purse stops growing with them: every rank above 9 is the same fight for the same base 54 coins and 156 XP. The ladder then measures standing, not income — the trial stays the better place to earn.
 - A ladder win pays coins, XP, one training session and Face, but never a draft or a sect point. A loss costs a little Face. Only your rank persists — a duel in progress is not saved.
 - The header shows your rank, and the **Ladder** tab beside **Home** opens the board.
 

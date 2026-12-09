@@ -516,13 +516,19 @@ window.M = window.M || {};
     });
   };
 
+  /* A rank counts for difficulty and pay only up to the cap, so the endless part is flat. */
+  engine.ladderStep = function (n) {
+    return Math.min(M.LADDER.capRank, Math.max(0, n | 0));
+  };
+
   /* Ladder challengers are generated from the rank, so the board and the duel agree. */
   engine.ladderRival = function (n) {
     const rank = Math.max(0, n | 0);
+    const step = engine.ladderStep(rank);
     const ps = engine.playerStats();
-    const hpMult = Math.min(M.LADDER.hpCap, M.LADDER.hpFloor + M.LADDER.hpStep * rank);
-    const qiMult = Math.min(M.LADDER.qiCap, M.LADDER.qiFloor + M.LADDER.qiStep * rank);
-    const tier = Math.min(3, 1 + Math.floor(rank / M.LADDER.tierEvery));
+    const hpMult = Math.min(M.LADDER.hpCap, M.LADDER.hpFloor + M.LADDER.hpStep * step);
+    const qiMult = Math.min(M.LADDER.qiCap, M.LADDER.qiFloor + M.LADDER.qiStep * step);
+    const tier = Math.min(3, 1 + Math.floor(step / M.LADDER.tierEvery));
     const pool = Object.keys(M.TECH).filter(id => {
       const t = M.TECH[id];
       return !t.ult && (t.kind || "attack") === "attack" && (t.tier || 1) <= tier;
@@ -534,9 +540,10 @@ window.M = window.M || {};
       if (top.length) techs[techs.length - 1] = seededShuffle(top, (rank + 2) * 23 + 3)[0];
     }
     techs.push(seededShuffle(["turtleneck", "closewounds", "goldenbell"], (rank + 3) * 17 + 5)[0]);
-    const pick = (list, step) => list[(rank * step) % list.length];
+    const pick = (list, mul) => list[(rank * mul) % list.length];
     return {
       rank,
+      step,
       name: M.LADDER.names[rank % M.LADDER.names.length],
       title: M.LADDER.titles[Math.floor(rank / M.LADDER.names.length) % M.LADDER.titles.length],
       hp: Math.round(ps.hp * hpMult),
@@ -1018,12 +1025,14 @@ window.M = window.M || {};
         engine.save.wins++;
         engine.save.ladderRank = (engine.save.ladderRank || 0) + 1;
         const rank = engine.save.ladderRank;
+        /* Pay follows the same cap as the fight: past capRank every purse is the same. */
+        const step = engine.ladderStep(rank - 1);
         d.rank = rank;
-        d.coinsGain = Math.round((M.LADDER.purse + M.LADDER.pursePerRank * (rank - 1)) * (1 + (engine.faceRank().purse || 0) / 100));
+        d.coinsGain = Math.round((M.LADDER.purse + M.LADDER.pursePerRank * step) * (1 + (engine.faceRank().purse || 0) / 100));
         engine.save.coins = (engine.save.coins || 0) + d.coinsGain;
         engine.save.drills = (engine.save.drills || 0) + M.LADDER.drills;
         d.drillsGain = M.LADDER.drills;
-        engine.addXp(M.LADDER.xp + M.LADDER.xpPerRank * (rank - 1));
+        engine.addXp(M.LADDER.xp + M.LADDER.xpPerRank * step);
         addFace(M.FACE.winBase + Math.min(5, rank) * 2);
         if (engine.save.sect) {
           engine.save.sectPoints = (engine.save.sectPoints || 0) + M.SECT_POINTS_PER_WIN;
