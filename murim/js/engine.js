@@ -86,11 +86,6 @@ window.M = window.M || {};
         if (n > 0) out.pills[p.id] = Math.min(p.max, n);
       }
     }
-    if (Number.isFinite(raw.ladderRank)) out.ladderRank = Math.max(0, Math.floor(raw.ladderRank));
-    if (raw.tournament && typeof raw.tournament === "object" && Array.isArray(raw.tournament.foes)) {
-      const foes = raw.tournament.foes.filter(f => f && f.name && Array.isArray(f.techs)).slice(0, 3);
-      if (foes.length === 3) out.tournament = { round: raw.tournament.round === 1 ? 1 : 0, foes };
-    }
     if (raw.items && typeof raw.items === "object" && !Array.isArray(raw.items)) {
       for (const id of Object.keys(raw.items)) {
         const held = Math.floor(raw.items[id]);
@@ -690,6 +685,20 @@ window.M = window.M || {};
     engine.onChange();
     if (d.attacker === "rival") rivalAttack();
     return d;
+  }
+
+  /* Trial pay: the first ten stages keep the original steep climb; after that
+     the purse and XP rise by a smaller step, so stage 20 pays more than stage
+     10 without turning every late win into a fortune. */
+  function trialReward(i) {
+    const T = M.TRIAL;
+    const fast = Math.min(i, T.fastStages - 1);
+    const late = Math.max(0, i - (T.fastStages - 1));
+    return {
+      purse: T.purse + fast * T.purseStep + late * T.latePurseStep,
+      xp: T.xp + fast * T.xpStep + late * T.lateXpStep,
+      face: Math.min(T.faceCap, T.face + i * T.faceStep)
+    };
   }
 
   engine.begin = function (index, stance) {
@@ -1553,12 +1562,14 @@ window.M = window.M || {};
         engine.save.unlocked = Math.max(engine.save.unlocked, d.rivalIndex + 2);
       }
       d.choices = draftChoices(2);
-      engine.addXp(80 + d.rivalIndex * 30);
+      const reward = trialReward(d.rivalIndex);
+      engine.addXp(reward.xp);
       engine.save.drills = (engine.save.drills || 0) + M.TRAINING.perWin;
       d.drillsGain = M.TRAINING.perWin;
-      const purse = 20 + d.rivalIndex * 5;
-      engine.save.coins = (engine.save.coins || 0) + Math.round(purse * (1 + (engine.faceRank().purse || 0) / 100));
-      addFace(M.FACE.winBase + d.rivalIndex * M.FACE.winPerStage);
+      const purse = Math.round(reward.purse * (1 + (engine.faceRank().purse || 0) / 100));
+      d.coinsGain = purse;
+      engine.save.coins = (engine.save.coins || 0) + purse;
+      addFace(reward.face);
       if (engine.save.sect) {
         const gain = M.SECT_POINTS_PER_WIN + (M.RIVALS[d.rivalIndex].phases ? 1 : 0);
         engine.save.sectPoints = (engine.save.sectPoints || 0) + gain;

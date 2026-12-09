@@ -140,16 +140,98 @@ M.RIVALS = [
     avatar: { skin: "#e3c8ae", hair: "#d8d8d8", robe: "#2b3d5c", style: "long", accessory: "none", beard: "long", scar: false }
   },
   {
-    name: "Demon Cult Elder", title: "Final Trial", hp: 182, qi: 142, bg: "demon", stance: "balanced",
+    name: "Demon Cult Elder", title: "Tenth Gate", hp: 182, qi: 142, bg: "demon", stance: "balanced",
     techs: ["dragonfist", "buddhapalm", "deathtouch", "shadowblade", "heavenedge", "goldenbell", "ninebreath", "shadowstride"],
-    intro: "The last gate of the trial. He has broken better fighters than you.",
+    intro: "The tenth gate of the trial. He has broken better fighters than you.",
     phases: [
       { at: 0.66, name: "Demon Elder · First Seal Broken", qi: 25, techs: ["shadowblade"], line: "The elder tears a paper seal from his chest. Black qi floods the arena." },
       { at: 0.33, name: "Demon Elder · True Form", qi: 30, maxQi: 20, stance: "aggressive", techs: ["buddhapalm"], line: "The second seal breaks. What stands before you is no longer entirely a man." }
     ],
     avatar: { skin: "#cbb096", hair: "#e8e3d6", robe: "#3a1220", style: "long", accessory: "none", beard: "long", scar: true }
+  },
+
+  /* ---- the deeper trial, stages 11-20 ----------------------------------
+     Past stage 10 the player is near the top of the realm tree, so these
+     rivals carry 200-300 HP and mixed tier-3 kits. The trial rewards in
+     M.TRIAL slow down here, so a late win pays more than stage 10 but not
+     by the same steep step as the first ten stages. */
+  {
+    name: "River Fang", title: "Wandering Duelist", hp: 212, qi: 154, bg: "bamboo", stance: "balanced",
+    techs: ["rend", "cloudpalm", "whirlingsaber", "turtleneck", "swallowskim", "onepoint"],
+    intro: "He has fought in every river town between here and the sea, and lost only twice.",
+    avatar: { skin: "#c99570", hair: "#2a1f33", robe: "#2f5d5a", style: "long", accessory: "headband", beard: "none", scar: false }
+  },
+  {
+    name: "Ash Monk", title: "Burnt Temple", hp: 222, qi: 156, bg: "temple", stance: "guarded",
+    techs: ["avalanche", "goldenbell", "turtleneck", "rootedstance", "ironfist", "crush"],
+    intro: "His temple burned with him inside it. What walked out no longer feels pain.",
+    avatar: { skin: "#b98a66", hair: "#000000", robe: "#4a3b2f", style: "bald", accessory: "none", beard: "stubble", scar: true }
+  },
+  {
+    name: "White Crane", title: "Crane Hall Enforcer", hp: 232, qi: 160, bg: "cloud", stance: "balanced",
+    techs: ["shockwave", "cloudsplit", "buddhapalm", "cloudpalm", "swallowskim", "onepoint"],
+    intro: "One wing of her robe never touches the ground. Neither does her palm.",
+    avatar: { skin: "#e2b98f", hair: "#231c18", robe: "#2f5d5a", style: "topknot", accessory: "headband", beard: "none", scar: false }
+  },
+  {
+    name: "Ash Widow", title: "Poison Hall Matron", hp: 242, qi: 164, bg: "poison", stance: "balanced",
+    techs: ["deathtouch", "sealingtouch", "goldenneedle", "meridianflush", "shadowstride", "killingintent"],
+    intro: "She buried four husbands. Each one taught her a different poison.",
+    phases: [{ at: 0.5, name: "Ash Widow · Hundred Venoms", qi: 30, stance: "aggressive", techs: ["deathtouch", "sealingtouch"], line: "She opens a lacquer box at her belt. The air turns the colour of old tea." }],
+    avatar: { skin: "#d2a17c", hair: "#2a1f33", robe: "#4b2a5a", style: "braid", accessory: "none", beard: "none", scar: false }
+  },
+  {
+    name: "Nine Coins", title: "Night Market Champion", hp: 252, qi: 168, bg: "night", stance: "aggressive",
+    techs: ["shadowblade", "whirlingsaber", "executioner", "sever", "killingintent", "shadowstride", "onepoint"],
+    intro: "He bets nine coins on every fight, his own included. He has never lost the bet.",
+    avatar: { skin: "#c99570", hair: "#101010", robe: "#23252e", style: "wild", accessory: "none", beard: "stubble", scar: true }
+  },
+  {
+    name: "Frost Lotus", title: "Frozen Peak Disciple", hp: 264, qi: 172, bg: "snow", stance: "balanced",
+    techs: ["heavenedge", "plumrain", "flyingswallow", "swordheart", "rootedstance", "cloudstep"],
+    intro: "She learned the sword on a peak where the air cuts before the blade does.",
+    avatar: { skin: "#e3c8ae", hair: "#d8d8d8", robe: "#2b3d5c", style: "long", accessory: "none", beard: "none", scar: false }
+  },
+  {
+    name: "Red Kite", title: "Escort Captain", hp: 274, qi: 176, bg: "pass", stance: "guarded",
+    techs: ["executioner", "rend", "sever", "whirlingsaber", "goldenbell", "swallowskim"],
+    intro: "He has brought every caravan through the pass but one. He does not speak of that one.",
+    avatar: { skin: "#b98a66", hair: "#3a2c22", robe: "#7a2222", style: "wild", accessory: "headband", beard: "long", scar: true }
+  },
+  {
+    name: "Weeping Plum Abbess", title: "Plum Blossom Shrine", hp: 284, qi: 180, bg: "plum", stance: "balanced",
+    techs: ["heartseize", "buddhapalm", "cloudsplit", "shockwave", "ninebreath", "killingintent"],
+    intro: "Her shrine keeps no gods, only the names of everyone she has faced.",
+    phases: [{ at: 0.5, name: "Abbess · Petal Storm", qi: 30, stance: "aggressive", techs: ["buddhapalm", "heartseize"], line: "The plum trees around the shrine let go at once. Every petal turns toward you." }],
+    avatar: { skin: "#e0c1a0", hair: "#231c18", robe: "#5c1e2c", style: "topknot", accessory: "none", beard: "none", scar: false }
+  },
+  {
+    name: "Black Crane", title: "Demon Sect Assassin", hp: 296, qi: 186, bg: "swamp", stance: "aggressive",
+    techs: ["shadowblade", "deathtouch", "sealingtouch", "rend", "executioner", "killingintent", "shadowstride"],
+    intro: "He signs his work with a single black feather. No one has lived to read the rest.",
+    phases: [{ at: 0.6, name: "Black Crane · Night Kill", qi: 25, techs: ["executioner", "deathtouch"], line: "The lanterns go out one by one. Only his breathing stays where it was." }],
+    avatar: { skin: "#a8794f", hair: "#101010", robe: "#23252e", style: "hood", accessory: "none", beard: "none", scar: true }
+  },
+  {
+    name: "The Nameless Sovereign", title: "End of the Trial", hp: 320, qi: 202, bg: "demon", stance: "balanced",
+    techs: ["dragonfist", "swordheart", "buddhapalm", "deathtouch", "executioner", "goldenbell", "ninebreath", "shadowstride"],
+    intro: "No sect claims him and no grave waits for him. The trial ends where he stands.",
+    phases: [
+      { at: 0.66, name: "Sovereign · First Seal", qi: 25, techs: ["swordheart", "dragonfist"], line: "He removes a glove. Under it, a seal older than the forest begins to break." },
+      { at: 0.33, name: "Sovereign · True Name", qi: 30, maxQi: 20, stance: "aggressive", techs: ["executioner", "buddhapalm"], line: "The second seal breaks, and the arena forgets your name. He does not." }
+    ],
+    avatar: { skin: "#cbb096", hair: "#e8e3d6", robe: "#3a1220", style: "long", accessory: "none", beard: "long", scar: true }
   }
 ];
+
+/* Trial rewards: steep through the first ten stages, then a slower step, so a
+   stage-20 win pays more than stage 10 without out-earning the ladder. */
+M.TRIAL = {
+  fastStages: 10,
+  purse: 20, purseStep: 5, latePurseStep: 3,
+  xp: 80, xpStep: 30, lateXpStep: 10,
+  face: 6, faceStep: 2, faceCap: 40
+};
 
 M.STANCES = {
   aggressive: { name: "Aggressive", icon: "攻", deal: 1.15, take: 1.10, desc: "+15% damage dealt, +10% taken" },

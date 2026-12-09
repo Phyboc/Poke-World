@@ -1,6 +1,6 @@
 # Duel of the Martial Forest
 
-A single-player murim (Korean martial-arts fantasy) duel game. You face ten rivals in a rising trial, reading their techniques and answering with the right counter school inside a six-second window. Everything is original content — no external assets, no network calls, no build step.
+A single-player murim (Korean martial-arts fantasy) duel game. You face twenty rivals in a rising trial, reading their techniques and answering with the right counter school inside a six-second window. Everything is original content — no external assets, no network calls, no build step.
 
 ## Run it
 
@@ -42,6 +42,7 @@ Ultimates cannot be drafted or mastered, and a counter only cuts them to 60%.
 
 ### Experience and minor realms
 - Duel wins grant XP (stage wins scale with the rival; losses grant a little).
+- The trial has twenty stages. A win pays a purse and XP that climb steeply to stage 10 (65 coins and 350 XP), then by a smaller step to stage 20 (95 coins and 450 XP), so a late stage is worth more than stage 10 but does not out-earn the ladder.
 - A full XP bar advances a **minor stage**: Early → Middle → Late.
 - Five major realms × three minor stages = 15 realm levels:
   Body Tempering, Meridian Opening, Qi Gathering, Foundation Building, Core Formation.
@@ -78,7 +79,7 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 
 ## The ranking ladder
 
-- Beside the ten-stage trial sits an endless **ladder** of ranked challengers. A new save starts at rank 1, beating the challenger for your rank promotes you one step, and the board shows the next four ranks — the rest stay sealed.
+- Beside the twenty-stage trial sits an endless **ladder** of ranked challengers. A new save starts at rank 1, beating the challenger for your rank promotes you one step, and the board shows the next four ranks — the rest stay sealed.
 - Challengers are **generated from the rank**, so a given rank always fields the same fighter. Their HP and Qi are matched to your realm: 90% of yours at the bottom, rising to 115%.
 - Their kits start at tier 1 arts and reach a higher tier every 4 ranks, always including at least one art of that tier; they carry five attacks and one support art.
 - **Difficulty and pay plateau at rank 9.** Past `M.LADDER.capRank` (8, so rank #9) the challenger's HP, Qi and art tier stop rising, and the purse stops growing with them: every rank above 9 is the same fight for the same base 54 coins and 156 XP. The ladder then measures standing, not income — the trial stays the better place to earn.
@@ -127,7 +128,7 @@ murim/
   index.html      entry point
   styles.css      theme and layout
   server.js       tiny Bun static server (127.0.0.1:8791)
-  js/data.js      schools, 50 techniques (incl. 5 ultimates and 4 movement arts), 10 rivals, sects, realms, palettes
+  js/data.js      schools, 50 techniques (incl. 5 ultimates and 4 movement arts), 20 rivals, sects, realms, palettes
   js/avatar.js    procedural pixel sprites (56×64, 2-frame idle, palette swaps)
   js/engine.js    duel rules, flow, statuses, XP/realms, items, save/migrate, AI
   js/views.js     home screen in sections, ladder board, stance picker, avatar editor
