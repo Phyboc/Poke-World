@@ -65,6 +65,7 @@ Ultimates cannot be drafted or mastered, and a counter only cuts them to 60%.
 
 - A bought manual waits on the home-screen **bookshelf** as an unread volume. **Read** it to spend **1 training session** and learn the art for good — the same sessions the training yard spends, so a purchase is a claim on your drills, not a free art.
 - Every attack and support art you own appears in the home-screen **library**, with its current cooldown, proficiency bar and how many turns proficiency has cut.
+- **Style branches** sit behind each sect's master. Finish all four lessons to face the **sect master**; a win opens that sect's style: three more lessons and the style's own art (`swordfall`, `palmdrop`, `fistquake`), bought with lesson points. Style arts never appear in a draft or at the peddler, and the master record lives in `save.masters`.
 - **Study** an art between duels for coins to add **4 proficiency** per session. Higher tiers cost more, and the price rises as that art's proficiency grows, so a study session is a shortcut for coins rather than a free path to mastery.
 - Study follows the combat thresholds: at 40 proficiency the art's cooldown drops by one turn, and at 80 by two.
 - Movement arts have no proficiency; rank them in the **training yard** instead.

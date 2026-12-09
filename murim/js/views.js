@@ -263,13 +263,49 @@ window.M = window.M || {};
             ? `<span class="sect-owned">Learned</span>`
             : `<button class="btn" data-node="${n.id}" ${avail ? "" : "disabled"}>${prev ? "1 point" : "Locked"}</button>`;
           return `<div class="sect-node${has ? " owned" : ""}"><div class="sect-node-body"><div class="sect-node-name">${n.name}</div><div class="small muted">${n.desc}</div></div>${action}</div>`;
-        }).join("")}</div>`;
+        }).join("")}</div>
+        ${sectStyleHtml(sect, s, owned)}`;
       sectCard.querySelectorAll("[data-node]").forEach(b => b.addEventListener("click", () => {
         const res = M.engine.buySectNode(b.dataset.node);
         toast(res.ok ? `Learned ${res.node.name}.` : res.msg);
       }));
+      const masterBtn = sectCard.querySelector("[data-master]");
+      if (masterBtn) masterBtn.addEventListener("click", () => {
+        openStance(M.engine.masterRival(s.sect), st => {
+          const res = M.engine.beginMaster(st);
+          if (res && res.ok === false) toast(res.msg);
+        });
+      });
     }
     panel.appendChild(sectCard);
+  }
+
+  /* The style branch sits behind the master trial: four lessons, then the master. */
+  function sectStyleHtml(sect, s, owned) {
+    if (!sect.style) return "";
+    const style = sect.style;
+    const baseDone = sect.nodes.every(n => owned.includes(n.id));
+    const beaten = M.engine.masterBeaten(s.sect);
+    const nodes = style.nodes.map((n, i) => {
+      const has = owned.includes(n.id);
+      const prev = i === 0 || owned.includes(style.nodes[i - 1].id);
+      const avail = beaten && baseDone && prev && !has && (s.sectPoints || 0) > 0;
+      const action = has
+        ? `<span class="sect-owned">Learned</span>`
+        : `<button class="btn" data-node="${n.id}" ${avail ? "" : "disabled"}>${beaten && baseDone && prev ? "1 point" : "Locked"}</button>`;
+      return `<div class="sect-node${has ? " owned" : ""}"><div class="sect-node-body"><div class="sect-node-name">${n.name}</div><div class="small muted">${n.desc}</div></div>${action}</div>`;
+    }).join("");
+    return `
+      <div class="style-block">
+        <div class="sect-head"><span class="sub">Style · ${style.name}</span>
+          <span class="small muted">${beaten ? "open" : baseDone ? "master trial ready" : "four lessons first"}</span></div>
+        <div class="small muted">${style.desc}</div>
+        ${beaten
+          ? `<div class="sect-nodes">${nodes}</div>`
+          : baseDone
+            ? `<div class="style-gate"><button class="btn gold" data-master="1">Face ${sect.master.name}</button><span class="small muted">Win the trial to open the branch.</span></div>`
+            : ""}
+      </div>`;
   }
 
   function homeMeridians(panel, s) {

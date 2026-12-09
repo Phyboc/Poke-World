@@ -635,3 +635,10 @@ select{background:#1b2233;color:var(--paper);border:1px solid var(--line);border
   .contract-row{flex-direction:column;align-items:flex-start;gap:8px}
   .contract-row .btn{width:100%}
 }
+
+/* sect style branch: the master trial and its three lessons */
+.style-block{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.style-block .sect-head{margin-bottom:4px}
+.style-gate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px}
+.style-gate .btn{padding:8px 13px;font-size:12.5px}
+@media(max-width:560px){.style-gate .btn{width:100%}}

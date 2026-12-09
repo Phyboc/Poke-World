@@ -164,6 +164,11 @@ M.TECH.ultpalm   = { name: "Buddha Descends",       cat: "palm",   power: 48, co
 M.TECH.ultfinger = { name: "Thousand Needle Rain",  cat: "finger", power: 46, cost: 20, tier: 3, ult: true, effect: "bleed" };
 M.TECH.ultblade  = { name: "Executioner's Verdict", cat: "blade",  power: 54, cost: 24, tier: 3, ult: true, effect: "guardBreak" };
 
+/* Style arts: taught by a sect master, never offered by a draft or the peddler. */
+M.TECH.swordfall = { name: "Falling Sword Rain",      cat: "sword", power: 33, cost: 17, tier: 3, sectOnly: true };
+M.TECH.palmdrop  = { name: "Mountain-Returning Palm", cat: "palm",  power: 32, cost: 16, tier: 3, sectOnly: true, effect: "weaken" };
+M.TECH.fistquake = { name: "Earth-Splitting Fist",    cat: "fist",  power: 33, cost: 17, tier: 3, sectOnly: true, effect: "guardBreak" };
+
 /* Movement arts (qinggong) — passive dodge training, ranks improve evasion. */
 M.TECH.lightstep     = { name: "Light Step",        kind: "move", cat: "inner", cost: 0, tier: 1 };
 M.TECH.swallowskim   = { name: "Swallow Skim",      kind: "move", cat: "inner", cost: 0, tier: 2 };
@@ -240,7 +245,17 @@ M.SECTS = {
       { id: "swordqi", name: "Sword Qi Circulation", desc: "+10 max Qi · +5% sword damage", eff: { qi: 10, dmg: { sword: 0.05 } } },
       { id: "oneblade", name: "One With the Blade", desc: "+15% sword damage · +5 dodge", eff: { dmg: { sword: 0.15 }, dodge: 5 } },
       { id: "swordwind", name: "Sword-Wind Steps", desc: "+3 dodge · movement arts gain +1 mastery from dodges and drills", eff: { dodge: 3, moveTrain: 1 } }
-    ]
+    ],
+    master: { name: "Elder Bai", title: "Sword Pavilion Master" },
+    style: {
+      id: "petal", name: "Falling Petal Style", art: "swordfall",
+      desc: "A second branch behind the master's gate. Three lessons, then the style's own art.",
+      nodes: [
+        { id: "petal1", name: "Petal Step", desc: "+6 max Qi · +3% sword damage", eff: { qi: 6, dmg: { sword: 0.03 } } },
+        { id: "petal2", name: "Petal Guard", desc: "Take 4% less damage", eff: { take: 0.04 } },
+        { id: "petal3", name: "Falling Sword Rain", desc: "Grants the art Falling Sword Rain", eff: { dmgAll: 0.02 }, art: "swordfall" }
+      ]
+    }
   },
   palm: {
     name: "Cloud Palm Sect", icon: "✋", school: "palm", starter: "cloudpalm",
@@ -250,7 +265,17 @@ M.SECTS = {
       { id: "cloudguard", name: "Cloud Guard", desc: "Guard reduces 8% more damage", eff: { guard: 0.08 } },
       { id: "emptypalm", name: "Empty Palm", desc: "+15% palm damage · healing arts restore 8 more HP", eff: { dmg: { palm: 0.15 }, heal: 8 } },
       { id: "cloudwalk", name: "Cloud-Walking", desc: "+4 dodge · movement arts gain +1 mastery from dodges and drills", eff: { dodge: 4, moveTrain: 1 } }
-    ]
+    ],
+    master: { name: "Abbess Yun", title: "Cloud Palm Elder" },
+    style: {
+      id: "return", name: "Returning Cloud Style", art: "palmdrop",
+      desc: "A second branch behind the master's gate. Three lessons, then the style's own art.",
+      nodes: [
+        { id: "return1", name: "Returning Breath", desc: "+10 max Qi", eff: { qi: 10 } },
+        { id: "return2", name: "Soft Reprisal", desc: "Healing arts restore 8 more HP · +3% palm damage", eff: { heal: 8, dmg: { palm: 0.03 } } },
+        { id: "return3", name: "Mountain-Returning Palm", desc: "Grants the art Mountain-Returning Palm", eff: { dmgAll: 0.02 }, art: "palmdrop" }
+      ]
+    }
   },
   fist: {
     name: "Iron Fist Temple", icon: "✊", school: "fist", starter: "crush",
@@ -260,7 +285,17 @@ M.SECTS = {
       { id: "ironwill", name: "Iron Will", desc: "+8% fist damage · +2 dodge", eff: { dmg: { fist: 0.08 }, dodge: 2 } },
       { id: "breakmountain", name: "Break the Mountain", desc: "+12% fist damage · take 10% less damage below 40% HP", eff: { dmg: { fist: 0.12 }, lowHp: 0.10 } },
       { id: "swiftroot", name: "Rooted Then Swift", desc: "+2 dodge · movement arts gain +1 mastery from dodges and drills", eff: { dodge: 2, moveTrain: 1 } }
-    ]
+    ],
+    master: { name: "Iron Abbot Kang", title: "Iron Fist Abbot" },
+    style: {
+      id: "quake", name: "Earthquake Style", art: "fistquake",
+      desc: "A second branch behind the master's gate. Three lessons, then the style's own art.",
+      nodes: [
+        { id: "quake1", name: "Stone Stance", desc: "+14 max HP · take 3% less damage", eff: { hp: 14, take: 0.03 } },
+        { id: "quake2", name: "Fault Line", desc: "+5% fist damage · +2 dodge", eff: { dmg: { fist: 0.05 }, dodge: 2 } },
+        { id: "quake3", name: "Earth-Splitting Fist", desc: "Grants the art Earth-Splitting Fist", eff: { dmgAll: 0.02 }, art: "fistquake" }
+      ]
+    }
   }
 };
 M.SECT_POINTS_PER_WIN = 1;

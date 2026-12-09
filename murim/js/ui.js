@@ -460,6 +460,12 @@ window.M = window.M || {};
         : d.result === "forfeit"
           ? `You withdraw from the challenge, and <b>${d.penalty || 0} coins</b> are forfeit.`
           : `Your challenger keeps the rank. The board waits for your next challenge.`;
+    } else if (d.mode === "master") {
+      const sect = M.SECTS[d.masterSect] || M.SECTS[M.engine.save.sect];
+      heading = win ? "Master Defeated" : (d.result === "forfeit" ? "You Yield" : "The Master Holds");
+      body = win
+        ? `You best <b>${d.rival.name}</b>. The <b>${sect.style.name}</b> opens to you, one lesson at a time.`
+        : `The master is still the master. Learn, then come back to the floor.`;
     } else if (d.mode === "contract") {
       const c = M.CONTRACTS.find(x => x.id === d.contract) || M.CONTRACTS[0];
       heading = d.contractFailed ? "Contract Failed" : win ? "Contract Filled" : (d.result === "forfeit" ? "You Yield" : "Contract Lost");
@@ -612,6 +618,7 @@ window.M = window.M || {};
         <h3>Sects and face</h3>
         <p><b>Face</b> is your reputation. Wins raise it, losses and forfeits lower it. Each rank up gives a manual discount and a larger winning purse; the peddler offers up to <b>25% off</b> at Living Legend.</p>
         <p>A <b>sect</b> is chosen once and never changed. Joining grants its opening art and one lesson point, and every victory (bosses grant two) earns another point for its four-lesson tree. Lessons are permanent passives: extra HP or Qi, school damage, guard, healing, dodge or a low-health defence.</p>
+        <p>Finish all four lessons and you may face the <b>sect master</b>. A win opens that sect's <b>style branch</b>: three more lessons and the style's own art, each bought with a lesson point. Style arts never appear in a draft or at the peddler.</p>
       </section>
       <section class="codex-section">
         <h3>The ranking ladder</h3>

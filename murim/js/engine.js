@@ -27,6 +27,7 @@ window.M = window.M || {};
       sect: null,
       sectPoints: 0,
       sectNodes: [],
+      masters: [],
       items: {},
       ladderRank: 0,
       tournament: null,
@@ -69,7 +70,12 @@ window.M = window.M || {};
     if (raw.sect && M.SECTS[raw.sect]) { out.sect = raw.sect; }
     if (Number.isFinite(raw.sectPoints)) out.sectPoints = Math.max(0, Math.floor(raw.sectPoints));
     if (Array.isArray(raw.sectNodes) && out.sect) {
-      out.sectNodes = raw.sectNodes.filter(id => M.SECTS[out.sect].nodes.some(n => n.id === id));
+      const known = M.SECTS[out.sect].nodes.map(n => n.id)
+        .concat((M.SECTS[out.sect].style ? M.SECTS[out.sect].style.nodes : []).map(n => n.id));
+      out.sectNodes = raw.sectNodes.filter(id => known.includes(id));
+    }
+    if (Array.isArray(raw.masters)) {
+      out.masters = raw.masters.filter(id => M.SECTS[id]);
     }
     if (Number.isFinite(raw.ladderRank)) out.ladderRank = Math.max(0, Math.floor(raw.ladderRank));
     if (raw.tournament && typeof raw.tournament === "object" && Array.isArray(raw.tournament.foes)) {
@@ -328,6 +334,7 @@ window.M = window.M || {};
     const sect = M.SECTS[s.sect];
     if (sect) {
       for (const node of sect.nodes) if ((s.sectNodes || []).includes(node.id)) add(node.eff);
+      if (sect.style) for (const node of sect.style.nodes) if ((s.sectNodes || []).includes(node.id)) add(node.eff);
     }
     const open = s.meridians || [];
     for (const node of M.MERIDIAN.nodes) if (open.includes(node.id)) add(node.eff);
@@ -348,20 +355,44 @@ window.M = window.M || {};
     return { ok: true };
   };
 
+  engine.masterBeaten = function (sectId) {
+    return (engine.save.masters || []).includes(sectId || engine.save.sect);
+  };
+
+  /* Lessons form two chains: the open four, and a style branch behind the master. */
   engine.buySectNode = function (nodeId) {
     const s = engine.save;
     const sect = M.SECTS[s.sect];
     if (!sect) return { ok: false, msg: "Choose a sect first." };
+    const owned = s.sectNodes || [];
+    let node = null;
     const idx = sect.nodes.findIndex(n => n.id === nodeId);
-    if (idx < 0) return { ok: false, msg: "Unknown lesson." };
-    const node = sect.nodes[idx];
-    if ((s.sectNodes || []).includes(nodeId)) return { ok: false, msg: "Already learned." };
-    if (idx > 0 && !s.sectNodes.includes(sect.nodes[idx - 1].id)) {
-      return { ok: false, msg: "Learn the earlier lesson first." };
+    if (idx >= 0) {
+      node = sect.nodes[idx];
+      if (owned.includes(nodeId)) return { ok: false, msg: "Already learned." };
+      if (idx > 0 && !owned.includes(sect.nodes[idx - 1].id)) {
+        return { ok: false, msg: "Learn the earlier lesson first." };
+      }
+    } else {
+      if (!sect.style) return { ok: false, msg: "Unknown lesson." };
+      const si = sect.style.nodes.findIndex(n => n.id === nodeId);
+      if (si < 0) return { ok: false, msg: "Unknown lesson." };
+      node = sect.style.nodes[si];
+      if (owned.includes(nodeId)) return { ok: false, msg: "Already learned." };
+      if (!sect.nodes.every(n => owned.includes(n.id))) {
+        return { ok: false, msg: "Finish the four lessons before the style opens." };
+      }
+      if (!engine.masterBeaten(s.sect)) {
+        return { ok: false, msg: "Beat the sect master to open this style." };
+      }
+      if (si > 0 && !owned.includes(sect.style.nodes[si - 1].id)) {
+        return { ok: false, msg: "Learn the earlier lesson first." };
+      }
     }
     if ((s.sectPoints || 0) < 1) return { ok: false, msg: "Win a duel to earn a lesson point." };
     s.sectPoints--;
     s.sectNodes.push(nodeId);
+    if (node.art && !s.learned.includes(node.art)) s.learned.push(node.art);
     engine.persist();
     engine.onChange();
     return { ok: true, node };
@@ -587,6 +618,7 @@ window.M = window.M || {};
       insight: cfg.insight || 0,
       contract: cfg.contract || null,
       contractRule: cfg.contractRule || null,
+      masterSect: cfg.masterSect || null,
       bracketRound: cfg.bracketRound == null ? null : cfg.bracketRound,
       turns: 0,
       player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
@@ -808,6 +840,56 @@ window.M = window.M || {};
     engine.save.tournament = null;
     engine.persist();
     engine.onChange();
+  };
+
+  /* ---------- the sect master trial and its style branch ---------- */
+  engine.masterRival = function (sectId) {
+    const sect = M.SECTS[sectId] || M.SECTS[engine.save.sect];
+    const ps = engine.playerStats();
+    const tier = Math.min(3, 1 + Math.floor((engine.save.realmLevel || 0) / 5));
+    const pool = Object.keys(M.TECH).filter(id => {
+      const t = M.TECH[id];
+      return !t.ult && !t.sectOnly && (t.kind || "attack") === "attack" &&
+        t.cat === sect.school && (t.tier || 1) <= tier;
+    }).sort((a, b) => M.TECH[b].power - M.TECH[a].power);
+    const techs = pool.slice(0, 4);
+    if (sect.style && sect.style.art) techs.push(sect.style.art);
+    techs.push("goldenbell", "closewounds");
+    return {
+      name: sect.master.name,
+      title: sect.master.title,
+      hp: Math.round(ps.hp * 1.1),
+      qi: Math.round(ps.qi * 1.05),
+      techs,
+      stance: "balanced",
+      bg: "temple",
+      intro: `The master of the ${sect.name}. Win, and the ${sect.style.name} opens.`,
+      avatar: { skin: "#d8b48e", hair: "#d8d8d8", robe: "#2b3d5c", style: "long", accessory: "none", beard: "long", scar: false }
+    };
+  };
+
+  engine.beginMaster = function (stance) {
+    const id = engine.save.sect;
+    const sect = M.SECTS[id];
+    if (!sect) return { ok: false, msg: "Choose a sect first." };
+    if (!sect.style) return { ok: false, msg: "This sect has no style branch." };
+    if (engine.masterBeaten(id)) return { ok: false, msg: "You already hold this style." };
+    if (!sect.nodes.every(n => (engine.save.sectNodes || []).includes(n.id))) {
+      return { ok: false, msg: "Learn all four lessons before you face the master." };
+    }
+    const r = engine.masterRival(id);
+    startDuel({
+      mode: "master",
+      masterSect: id,
+      bg: "temple",
+      rival: r,
+      stance,
+      log: [
+        [`The master trial — <b>${r.name}</b>, ${r.title}.`, "gold"],
+        [`Beat the master and the <b>${sect.style.name}</b> opens to you.`, ""]
+      ]
+    });
+    return { ok: true };
   };
 
   function tribulationTechs(realmIndex) {
@@ -1204,6 +1286,7 @@ window.M = window.M || {};
     const maxTier = Math.min(3, Math.floor((engine.save.unlocked - 1) / 3) + 1);
     const pool = shuffle(Object.keys(M.TECH).filter(id =>
       !M.TECH[id].ult &&
+      !M.TECH[id].sectOnly &&
       !engine.save.learned.includes(id) &&
       !M.STARTING.includes(id) &&
       (M.TECH[id].tier || 1) <= maxTier
@@ -1300,6 +1383,30 @@ window.M = window.M || {};
       } else {
         engine.save.losses++;
         if (result !== "forfeit") { engine.addXp(10); addFace(-M.FACE.loss); }
+      }
+      d.faceGain = (engine.save.face || 0) - faceBefore;
+      engine.persist();
+      engine.onChange();
+      return;
+    }
+
+    if (d.mode === "master") {
+      const sectId = d.masterSect || engine.save.sect;
+      if (result === "win") {
+        engine.save.wins++;
+        if (!(engine.save.masters || []).includes(sectId)) {
+          engine.save.masters = (engine.save.masters || []).concat(sectId);
+          d.masterBeaten = true;
+        }
+        engine.save.coins = (engine.save.coins || 0) + 40;
+        d.coinsGain = 40;
+        engine.save.sectPoints = (engine.save.sectPoints || 0) + 1;
+        d.sectPoint = 1;
+        engine.addXp(40);
+        addFace(8);
+      } else {
+        engine.save.losses++;
+        if (result !== "forfeit") { engine.addXp(10); addFace(-4); }
       }
       d.faceGain = (engine.save.face || 0) - faceBefore;
       engine.persist();
@@ -1468,7 +1575,7 @@ window.M = window.M || {};
       const cap = Math.min(3, Math.floor((s.unlocked - 1) / 3) + 1);
       const pool = Object.keys(M.TECH).filter(id => {
         const t = M.TECH[id];
-        return !t.ult && manualOnMat(id) && (t.tier || 1) <= cap;
+        return !t.ult && !t.sectOnly && manualOnMat(id) && (t.tier || 1) <= cap;
       });
       const seed = (s.wins + 1) * 97 + s.realmLevel * 13 + engine.manualShelf().length * 7;
       s.shopCycle = s.wins;
