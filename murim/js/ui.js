@@ -498,6 +498,7 @@ window.M = window.M || {};
         ${d.drillsGain ? `<div class="small" style="margin-top:4px;color:#9fd8e8">Training sessions +${d.drillsGain}</div>` : ""}
         ${d.insightGained ? `<div class="small" style="margin-top:4px;color:#c9a24a">Insight +${d.insightGained}</div>` : ""}
         ${d.herbGain ? `<div class="small" style="margin-top:4px;color:#8ee6a8">${M.HERB.name} +${d.herbGain}</div>` : ""}
+        ${d.treasureGain ? `<div class="small" style="margin-top:4px;color:#f2d98c">Treasure obtained — ${(M.TREASURES.items.find(t => t.id === d.treasureGain) || {}).name || d.treasureGain}</div>` : ""}
         ${d.deviationEased ? `<div class="small" style="margin-top:4px;color:#8ee6a8">Your breath settles — one qi deviation lifts</div>` : ""}
       </div>
     `;
@@ -641,6 +642,11 @@ window.M = window.M || {};
         <p><b>${M.HERB.name}s</b> drop from ${Math.round(M.HERB.dropChance * 100)}% of wins, whatever the mode. The herb basket on the home screen also sells one for ${M.HERB.price} coins. A <b>pill</b> is a permanent gain: pay the coins and the herbs, brew it once, and the effect stays.</p>
         <ul>${M.PILLS.map(p => `<li><b>${p.name}</b> — ${p.desc} (${p.coins} coins + ${p.herbs} herbs, up to ${p.max}).</li>`).join("")}</ul>
         <p class="small muted">Each pill has a cap, so coins buy a floor of power rather than a runaway. Pills feed the same passive pool as sect lessons and meridians.</p>
+      </section>
+      <section class="codex-section">
+        <h3>Spirit treasures</h3>
+        <p>The trial hides <b>${M.TREASURES.items.length} spirit treasures</b>: ${M.TREASURES.slots.length} slots — weapon, robe and talisman — and one item worn in each. A worn treasure gives a permanent passive: school damage, HP, Qi, dodge, healing or damage taken. Like a pill, it never wears out.</p>
+        <p>Each stage that carries a treasure gives it up the first time you win there, in the result screen and the home-screen <b>Treasures</b> fold. Open the fold to wear or remove an item; the passive applies to your next duel at once.</p>
       </section>
       <section class="codex-section">
         <h3>Flow and school ultimates</h3>

@@ -95,7 +95,7 @@ M.RIVALS = [
     avatar: { skin: "#d8ab84", hair: "#181818", robe: "#38424f", style: "long", accessory: "none", beard: "none", scar: false }
   },
   {
-    name: "Iron Monk", title: "Shaolin Wanderer", hp: 130, qi: 100, bg: "temple", stance: "guarded",
+    name: "Iron Monk", title: "Shaolin Wanderer", hp: 130, qi: 100, bg: "temple", stance: "guarded", treasure: "strawrobe",
     techs: ["ironfist", "palmstrike", "crush", "goldenbell", "closewounds"],
     intro: "He tempers his body like steel and strikes like a falling wall.",
     phases: [{ at: 0.5, name: "Iron Monk · Awakened", qi: 30, stance: "aggressive", techs: ["avalanche", "rootedstance"], line: "The monk exhales steam. His skin darkens like cooling iron — the awakening begins." }],
@@ -114,7 +114,7 @@ M.RIVALS = [
     avatar: { skin: "#d9b48c", hair: "#3a2c22", robe: "#2f5d5a", style: "topknot", accessory: "headband", beard: "none", scar: false }
   },
   {
-    name: "Crimson Swordsman", title: "Blood Plum Blossom", hp: 198, qi: 146, bg: "plum",
+    name: "Crimson Swordsman", title: "Blood Plum Blossom", hp: 198, qi: 146, bg: "plum", treasure: "willowblade",
     techs: ["pierce", "whirlwind", "heavenedge", "flyingswallow", "plumrain", "swallowskim"],
     intro: "His blade leaves plum-red petals in the air and nothing else.",
     phases: [{ at: 0.5, name: "Crimson Swordsman · Blood Frenzy", qi: 30, stance: "aggressive", techs: ["swordheart"], line: "Petals scatter as his blade drinks its own master's blood. The frenzy takes hold." }],
@@ -133,14 +133,14 @@ M.RIVALS = [
     avatar: { skin: "#cba37f", hair: "#1c2a1c", robe: "#2f4a2f", style: "long", accessory: "none", beard: "long", scar: true }
   },
   {
-    name: "Sword Saint", title: "Frozen Peak", hp: 194, qi: 146, bg: "snow", stance: "aggressive",
+    name: "Sword Saint", title: "Frozen Peak", hp: 194, qi: 146, bg: "snow", stance: "aggressive", treasure: "cloudsilk",
     techs: ["swordheart", "plumrain", "heavenedge", "flyingswallow", "onepoint", "rootedstance", "cloudstep"],
     intro: "He has not drawn his sword in twenty years. It has not dulled.",
     phases: [{ at: 0.55, name: "Sword Saint · Frozen Heart", qi: 35, stance: "aggressive", techs: ["rootedstance", "swordheart"], line: "Frost climbs the peak. The saint opens both eyes — the first time in twenty years." }],
     avatar: { skin: "#e3c8ae", hair: "#d8d8d8", robe: "#2b3d5c", style: "long", accessory: "none", beard: "long", scar: false }
   },
   {
-    name: "Demon Cult Elder", title: "Tenth Gate", hp: 182, qi: 142, bg: "demon", stance: "balanced",
+    name: "Demon Cult Elder", title: "Tenth Gate", hp: 182, qi: 142, bg: "demon", stance: "balanced", treasure: "jadeamulet",
     techs: ["dragonfist", "buddhapalm", "deathtouch", "shadowblade", "heavenedge", "goldenbell", "ninebreath", "shadowstride"],
     intro: "The tenth gate of the trial. He has broken better fighters than you.",
     phases: [
@@ -156,7 +156,7 @@ M.RIVALS = [
      M.TRIAL slow down here, so a late win pays more than stage 10 but not
      by the same steep step as the first ten stages. */
   {
-    name: "River Fang", title: "Wandering Duelist", hp: 212, qi: 154, bg: "bamboo", stance: "balanced",
+    name: "River Fang", title: "Wandering Duelist", hp: 212, qi: 154, bg: "bamboo", stance: "balanced", treasure: "ironrod",
     techs: ["rend", "cloudpalm", "whirlingsaber", "turtleneck", "swallowskim", "onepoint"],
     intro: "He has fought in every river town between here and the sea, and lost only twice.",
     avatar: { skin: "#c99570", hair: "#2a1f33", robe: "#2f5d5a", style: "long", accessory: "headband", beard: "none", scar: false }
@@ -174,7 +174,7 @@ M.RIVALS = [
     avatar: { skin: "#e2b98f", hair: "#231c18", robe: "#2f5d5a", style: "topknot", accessory: "headband", beard: "none", scar: false }
   },
   {
-    name: "Ash Widow", title: "Poison Hall Matron", hp: 242, qi: 164, bg: "poison", stance: "balanced",
+    name: "Ash Widow", title: "Poison Hall Matron", hp: 242, qi: 164, bg: "poison", stance: "balanced", treasure: "needlebox",
     techs: ["deathtouch", "sealingtouch", "goldenneedle", "meridianflush", "shadowstride", "killingintent"],
     intro: "She buried four husbands. Each one taught her a different poison.",
     phases: [{ at: 0.5, name: "Ash Widow · Hundred Venoms", qi: 30, stance: "aggressive", techs: ["deathtouch", "sealingtouch"], line: "She opens a lacquer box at her belt. The air turns the colour of old tea." }],
@@ -193,27 +193,27 @@ M.RIVALS = [
     avatar: { skin: "#e3c8ae", hair: "#d8d8d8", robe: "#2b3d5c", style: "long", accessory: "none", beard: "none", scar: false }
   },
   {
-    name: "Red Kite", title: "Escort Captain", hp: 274, qi: 176, bg: "pass", stance: "guarded",
+    name: "Red Kite", title: "Escort Captain", hp: 274, qi: 176, bg: "pass", stance: "guarded", treasure: "turtlehide",
     techs: ["executioner", "rend", "sever", "whirlingsaber", "goldenbell", "swallowskim"],
     intro: "He has brought every caravan through the pass but one. He does not speak of that one.",
     avatar: { skin: "#b98a66", hair: "#3a2c22", robe: "#7a2222", style: "wild", accessory: "headband", beard: "long", scar: true }
   },
   {
-    name: "Weeping Plum Abbess", title: "Plum Blossom Shrine", hp: 284, qi: 180, bg: "plum", stance: "balanced",
+    name: "Weeping Plum Abbess", title: "Plum Blossom Shrine", hp: 284, qi: 180, bg: "plum", stance: "balanced", treasure: "bloodpearl",
     techs: ["heartseize", "buddhapalm", "cloudsplit", "shockwave", "ninebreath", "killingintent"],
     intro: "Her shrine keeps no gods, only the names of everyone she has faced.",
     phases: [{ at: 0.5, name: "Abbess · Petal Storm", qi: 30, stance: "aggressive", techs: ["buddhapalm", "heartseize"], line: "The plum trees around the shrine let go at once. Every petal turns toward you." }],
     avatar: { skin: "#e0c1a0", hair: "#231c18", robe: "#5c1e2c", style: "topknot", accessory: "none", beard: "none", scar: false }
   },
   {
-    name: "Black Crane", title: "Demon Sect Assassin", hp: 296, qi: 186, bg: "swamp", stance: "aggressive",
+    name: "Black Crane", title: "Demon Sect Assassin", hp: 296, qi: 186, bg: "swamp", stance: "aggressive", treasure: "frostedge",
     techs: ["shadowblade", "deathtouch", "sealingtouch", "rend", "executioner", "killingintent", "shadowstride"],
     intro: "He signs his work with a single black feather. No one has lived to read the rest.",
     phases: [{ at: 0.6, name: "Black Crane · Night Kill", qi: 25, techs: ["executioner", "deathtouch"], line: "The lanterns go out one by one. Only his breathing stays where it was." }],
     avatar: { skin: "#a8794f", hair: "#101010", robe: "#23252e", style: "hood", accessory: "none", beard: "none", scar: true }
   },
   {
-    name: "The Nameless Sovereign", title: "End of the Trial", hp: 320, qi: 202, bg: "demon", stance: "balanced",
+    name: "The Nameless Sovereign", title: "End of the Trial", hp: 320, qi: 202, bg: "demon", stance: "balanced", treasure: "tigerseal",
     techs: ["dragonfist", "swordheart", "buddhapalm", "deathtouch", "executioner", "goldenbell", "ninebreath", "shadowstride"],
     intro: "No sect claims him and no grave waits for him. The trial ends where he stands.",
     phases: [
@@ -424,6 +424,27 @@ M.PILLS = [
   { id: "spirit", name: "Spirit Gathering Pill", desc: "+8 max Qi, permanently",         coins: 40, herbs: 2, max: 10, eff: { qi: 8 } },
   { id: "venom",  name: "Five Venom Pill",       desc: "+3% damage with every art",      coins: 70, herbs: 3, max: 6,  eff: { dmgAll: 0.03 } }
 ];
+
+/* Spirit treasures: a weapon, a robe and a talisman slot. Each item is a
+   permanent passive while it is worn, and one item fits each slot. Bosses and
+   late trial stages drop their treasure on the first win. */
+M.TREASURES = {
+  slots: ["weapon", "armor", "talisman"],
+  slotNames: { weapon: "Weapon", armor: "Robe", talisman: "Talisman" },
+  grades: { Mortal: "#9aa5b8", Earth: "#8ee6a8", Heaven: "#f2d98c" },
+  items: [
+    { id: "willowblade", name: "Willow-Leaf Blade", slot: "weapon", grade: "Mortal", desc: "+8% sword damage", eff: { dmg: { sword: 0.08 } } },
+    { id: "ironrod",     name: "Iron Cudgel",       slot: "weapon", grade: "Mortal", desc: "+8% fist damage", eff: { dmg: { fist: 0.08 } } },
+    { id: "needlebox",   name: "Hidden Needle Box", slot: "weapon", grade: "Earth",  desc: "+7% finger damage · +3 dodge", eff: { dmg: { finger: 0.07 }, dodge: 3 } },
+    { id: "frostedge",   name: "Frost Edge",        slot: "weapon", grade: "Heaven", desc: "+10% blade damage · +2% all damage", eff: { dmg: { blade: 0.10 }, dmgAll: 0.02 } },
+    { id: "strawrobe",   name: "Straw Rain Cape",   slot: "armor",  grade: "Mortal", desc: "+10 max HP", eff: { hp: 10 } },
+    { id: "cloudsilk",   name: "Cloud Silk Robe",   slot: "armor",  grade: "Earth",  desc: "+12 max HP · +12 max Qi", eff: { hp: 12, qi: 12 } },
+    { id: "turtlehide",  name: "Black Turtle Hide", slot: "armor",  grade: "Heaven", desc: "Take 5% less damage", eff: { take: 0.05 } },
+    { id: "jadeamulet",  name: "Jade Spirit Amulet",slot: "talisman", grade: "Mortal", desc: "+8 max Qi", eff: { qi: 8 } },
+    { id: "bloodpearl",  name: "Blood Qi Pearl",    slot: "talisman", grade: "Earth",  desc: "Healing arts restore 6 more HP", eff: { heal: 6 } },
+    { id: "tigerseal",   name: "Tiger Bone Seal",   slot: "talisman", grade: "Heaven", desc: "+3% damage with every art", eff: { dmgAll: 0.03 } }
+  ]
+};
 
 /* The tournament is a bracket of four: you fight the semi-final, then the final.
    Progress lives in the save, so a refresh mid-bracket does not lose the run. */

@@ -99,6 +99,12 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 - **Pills** are permanent gains: pay coins and herbs, brew once, and the effect stays. Iron Bone (+10 max HP), Spirit Gathering (+8 max Qi) and Five Venom (+3% damage with every art).
 - Each pill has a cap (10 / 10 / 6), so coins buy a floor of power rather than a runaway. Pills feed the same passive pool as sect lessons and meridians, and both fields migrate with the save.
 
+## Spirit treasures
+
+- Ten treasures wait in the trial: a weapon, a robe and a talisman slot, and one item worn in each. A worn treasure is a permanent passive — school damage, HP, Qi, dodge, healing or damage taken — and it joins the same pool as pills, sect lessons and meridians.
+- Each stage that carries one drops it on the first win there. The result screen names it, and the home-screen **Treasures** fold shows every item you own, with a button to wear or remove it per slot.
+- `save.treasures` holds the owned ids and `save.equipped` holds one id per slot. Both migrate on load: unknown ids are dropped, and an item must be owned to be worn.
+
 ## Meridians and qi deviation
 
 - **Insight persists in the save.** A failed tribulation leaves 1 insight point for each of the first 3 attempts at a gate, and entering a new realm leaves 1 more. A clean run gathers 4 points; a struggling one gathers up to 16.

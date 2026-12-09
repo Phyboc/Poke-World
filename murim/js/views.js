@@ -49,6 +49,8 @@ window.M = window.M || {};
       fold(side, "Movement arts", `${moves.length} passive`, body => homeMoves(body, s));
     }
     fold(side, "Alchemy", `${s.herbs || 0} herbs`, body => homeAlchemy(body, s));
+    const worn = M.TREASURES.slots.filter(slot => (s.equipped || {})[slot]).length;
+    fold(side, "Treasures", `${(s.treasures || []).length} / ${M.TREASURES.items.length} · ${worn} worn`, body => homeTreasures(body, s));
     fold(side, "Library", `${s.learned.length} arts studied`, body => homeLibrary(body, s));
     const shelf = M.engine.manualShelf();
     if (shelf.length) fold(side, "Bookshelf", `${shelf.length} unread`, body => homeShelf(body, s));
@@ -370,6 +372,35 @@ window.M = window.M || {};
       const res = M.engine.buyHerb();
       if (!res.ok) toast(res.msg);
     });
+    panel.appendChild(card);
+  }
+
+  function homeTreasures(panel, s) {
+    const owned = M.engine.ownedTreasures();
+    const equipped = s.equipped || {};
+    const card = el("div", "yard-card treasure-card");
+    card.innerHTML = `
+      <div class="yard-head"><span class="sub">Treasures · what you wear</span><span class="small muted">${owned.length} / ${M.TREASURES.items.length} found</span></div>
+      <div class="small muted">A spirit treasure gives its passive while it is worn. One item fits each slot: weapon, robe and talisman. Each stage that carries one gives it up the first time you win.</div>
+      <div class="yard-list">${M.TREASURES.slots.map(slot => {
+        const worn = M.engine.treasureById(equipped[slot]);
+        const options = owned.filter(it => it.slot === slot);
+        const body = worn
+          ? `<div class="yard-name" style="color:${M.TREASURES.grades[worn.grade] || "#cfd4e0"}">${worn.name} <span class="small muted">${worn.grade}</span></div><div class="small muted">${worn.desc}</div>`
+          : `<div class="yard-name">${M.TREASURES.slotNames[slot]} — empty</div><div class="small muted">${options.length ? "Nothing worn." : "No treasure of this kind yet."}</div>`;
+        const picks = options.length
+          ? `<div class="treasure-picks">${options.map(it => `<button class="btn ghost" data-wear="${it.id}" ${equipped[slot] === it.id ? "disabled" : ""}>${it.name}</button>`).join("")}</div>`
+          : "";
+        return `<div class="yard-row"><div class="yard-body">${body}${picks}</div>${worn ? `<button class="btn ghost" data-strip="${slot}">Remove</button>` : ""}</div>`;
+      }).join("")}</div>`;
+    card.querySelectorAll("[data-wear]").forEach(b => b.addEventListener("click", () => {
+      const res = M.engine.equipTreasure(b.dataset.wear);
+      toast(res.ok ? `${res.item.name} worn.` : res.msg);
+    }));
+    card.querySelectorAll("[data-strip]").forEach(b => b.addEventListener("click", () => {
+      const res = M.engine.unequipTreasure(b.dataset.strip);
+      if (!res.ok) toast(res.msg);
+    }));
     panel.appendChild(card);
   }
 

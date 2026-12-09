@@ -30,6 +30,8 @@ window.M = window.M || {};
       masters: [],
       herbs: 0,
       pills: {},
+      treasures: [],
+      equipped: { weapon: null, armor: null, talisman: null },
       items: {},
       ladderRank: 0,
       tournament: null,
@@ -85,6 +87,20 @@ window.M = window.M || {};
         const n = Math.floor(raw.pills[p.id] || 0);
         if (n > 0) out.pills[p.id] = Math.min(p.max, n);
       }
+    }
+    if (Array.isArray(raw.treasures)) {
+      out.treasures = raw.treasures.filter(id => treasureById(id)).filter((id, i, all) => all.indexOf(id) === i);
+    }
+    if (raw.equipped && typeof raw.equipped === "object") {
+      for (const slot of M.TREASURES.slots) {
+        const id = raw.equipped[slot];
+        if (out.treasures.includes(id) && treasureById(id).slot === slot) out.equipped[slot] = id;
+      }
+    }
+    if (Number.isFinite(raw.ladderRank)) out.ladderRank = Math.max(0, Math.floor(raw.ladderRank));
+    if (raw.tournament && typeof raw.tournament === "object" && Array.isArray(raw.tournament.foes)) {
+      const foes = raw.tournament.foes.filter(f => f && f.name && Array.isArray(f.techs)).slice(0, 3);
+      if (foes.length === 3) out.tournament = { round: raw.tournament.round === 1 ? 1 : 0, foes };
     }
     if (raw.items && typeof raw.items === "object" && !Array.isArray(raw.items)) {
       for (const id of Object.keys(raw.items)) {
@@ -347,7 +363,45 @@ window.M = window.M || {};
     }
     const open = s.meridians || [];
     for (const node of M.MERIDIAN.nodes) if (open.includes(node.id)) add(node.eff);
+    /* Worn treasures add their passive in the same shape as a lesson. */
+    for (const slot of M.TREASURES.slots) {
+      const item = treasureById((s.equipped || {})[slot]);
+      if (item && (s.treasures || []).includes(item.id)) add(item.eff);
+    }
     return out;
+  };
+
+  /* ---------- spirit treasures ---------- */
+  function treasureById(id) {
+    return M.TREASURES.items.find(t => t.id === id) || null;
+  }
+  engine.treasureById = treasureById;
+
+  /* Wearing a treasure is permanent until another item takes its slot, so the
+     passive is part of the same pool as sect lessons, pills and meridians. */
+  engine.equipTreasure = function (id) {
+    const s = engine.save;
+    const item = treasureById(id);
+    if (!item) return { ok: false, msg: "Unknown treasure." };
+    if (!s.treasures.includes(id)) return { ok: false, msg: "You do not own that treasure." };
+    if (s.equipped[item.slot] === id) return { ok: false, msg: "Already worn." };
+    s.equipped[item.slot] = id;
+    engine.persist();
+    engine.onChange();
+    return { ok: true, item };
+  };
+
+  engine.unequipTreasure = function (slot) {
+    const s = engine.save;
+    if (!M.TREASURES.slots.includes(slot) || !s.equipped[slot]) return { ok: false, msg: "That slot is empty." };
+    s.equipped[slot] = null;
+    engine.persist();
+    engine.onChange();
+    return { ok: true };
+  };
+
+  engine.ownedTreasures = function () {
+    return (engine.save.treasures || []).map(treasureById).filter(Boolean);
   };
 
   engine.joinSect = function (id) {
@@ -1578,6 +1632,16 @@ window.M = window.M || {};
       if (Math.random() < M.TOKEN.dropChance) {
         engine.save.tokens = (engine.save.tokens || 0) + 1;
         engine.notify(`${M.TOKEN.name} obtained — it can bypass a major breakthrough.`);
+      }
+      /* A stage can carry one spirit treasure; the first win takes it. */
+      const drop = M.RIVALS[d.rivalIndex].treasure;
+      if (drop && !engine.save.treasures.includes(drop)) {
+        const item = treasureById(drop);
+        if (item) {
+          engine.save.treasures.push(drop);
+          d.treasureGain = drop;
+          engine.notify(`${item.grade} treasure obtained — ${item.name}.`);
+        }
       }
     } else {
       engine.save.losses++;

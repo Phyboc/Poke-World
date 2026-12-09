@@ -177,6 +177,9 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .fold[open] .fold-sum::after{content:"−"}
 .fold-body{padding:0 12px 12px}
 .fold-body .sect-card,.fold-body .yard-card,.fold-body .shop-card,.fold-body .move-card{border:0;background:none;padding:0;margin:0}
+.treasure-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.treasure-picks .btn{padding:5px 9px;font-size:11px}
+.treasure-card .yard-row{align-items:flex-start}
 .fold .sect-head,.fold .yard-head,.fold .shop-head{display:none}
 .fold-body .sect-opt{padding:10px}
 @media(max-width:1000px){
