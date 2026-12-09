@@ -118,6 +118,8 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .status.guard{color:#9fd6ff;border-color:#2f5d7a}
 .status.focus{color:#ffd36e;border-color:#7a652f}
 .status.bleed{color:#ff9b9b;border-color:#7a2f2f}
+.status.deviation{color:#ffb0a8;border-color:#7a2f2f;background:rgba(224,96,79,.12)}
+.status.overcharged{color:#9fe8c9;border-color:#2f7a6a}
 .status.burn{color:#ffb38a;border-color:#7a4a2f}
 .status.weaken{color:#c7a4ff;border-color:#5a3f7a}
 .status.stance-chip{color:#d9c7a0;border-color:#54492f}
@@ -168,6 +170,8 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .sect-node-body{min-width:0}
 .sect-node-name{font-weight:700;font-size:13px}
 .sect-owned{font-size:11px;color:#8ee6a8;letter-spacing:.06em;text-transform:uppercase}
+.meridian-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.meridian-deviation{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:9px 10px;border:1px solid rgba(224,96,79,.45);border-radius:10px;background:rgba(224,96,79,.08);color:#ffb0a8}
 .yard-card{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
 .yard-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
 .yard-list{display:grid;gap:8px;margin-top:10px}

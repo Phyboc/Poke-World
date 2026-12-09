@@ -33,6 +33,9 @@ window.M = window.M || {};
       shopIds: [],
       majorFails: 0,
       tokens: 0,
+      insight: 0,
+      meridians: [],
+      deviation: 0,
       tutorialSeen: false,
       view: "home",
       breakthroughs: 0,
@@ -77,6 +80,12 @@ window.M = window.M || {};
     if (Number.isFinite(raw.shopCycle)) out.shopCycle = raw.shopCycle;
     if (Array.isArray(raw.shopIds)) out.shopIds = raw.shopIds.filter(id => M.TECH[id]);
     if (Number.isFinite(raw.majorFails)) out.majorFails = Math.max(0, raw.majorFails);
+    if (Number.isFinite(raw.insight)) out.insight = Math.max(0, Math.floor(raw.insight));
+    if (Array.isArray(raw.meridians)) {
+      /* Keep the canonical chain order, whatever order the file listed. */
+      out.meridians = M.MERIDIAN.nodes.map(n => n.id).filter(id => raw.meridians.includes(id));
+    }
+    if (Number.isFinite(raw.deviation)) out.deviation = Math.max(0, Math.min(M.DEVIATION.max, Math.floor(raw.deviation)));
     if (Number.isFinite(raw.tokens)) out.tokens = Math.max(0, Math.floor(raw.tokens));
     if (raw.tutorialSeen === true) out.tutorialSeen = true;
     if (M.VIEWS.includes(raw.view)) out.view = raw.view;
@@ -234,7 +243,7 @@ window.M = window.M || {};
     const t = M.TECH[id];
     if (t.recover) fighter.qi = Math.min(fighter.maxQi, fighter.qi + t.recover);
     if (t.heal) {
-      const bonus = engine.duel && fighter === engine.duel.player ? engine.sectBonuses().heal : 0;
+      const bonus = engine.duel && fighter === engine.duel.player ? engine.passiveBonuses().heal : 0;
       fighter.hp = Math.min(fighter.maxHp, fighter.hp + t.heal + bonus);
     }
     if (t.guard) fighter.guard = Math.max(fighter.guard, t.guard);
@@ -278,18 +287,22 @@ window.M = window.M || {};
 
   engine.playerStats = function () {
     const r = engine.realm();
-    const b = engine.sectBonuses();
-    return { hp: r.hp + b.hp, qi: r.qi + b.qi };
+    const b = engine.passiveBonuses();
+    const dev = Math.max(0, Math.min(M.DEVIATION.max, engine.save.deviation || 0));
+    return {
+      hp: r.hp + b.hp,
+      qi: Math.max(1, Math.round((r.qi + b.qi) * (1 - M.DEVIATION.qiCut * dev)))
+    };
   };
 
-  engine.sectBonuses = function () {
-    const out = { hp: 0, qi: 0, dodge: 0, guard: 0, heal: 0, lowHp: 0, moveTrain: 0, dmg: {} };
+  /* Every permanent passive the save owns: sect lessons and opened meridians share
+     one effect shape (hp, qi, dodge, guard, heal, lowHp, moveTrain, take, dmg, dmgAll). */
+  engine.passiveBonuses = function () {
+    const out = { hp: 0, qi: 0, dodge: 0, guard: 0, heal: 0, lowHp: 0, moveTrain: 0, take: 0, dmgAll: 0, dmg: {} };
     const s = engine.save;
-    const sect = s && M.SECTS[s.sect];
-    if (!sect) return out;
-    for (const node of sect.nodes) {
-      if (!(s.sectNodes || []).includes(node.id)) continue;
-      const e = node.eff || {};
+    if (!s) return out;
+    const add = e => {
+      if (!e) return;
       out.hp += e.hp || 0;
       out.qi += e.qi || 0;
       out.dodge += e.dodge || 0;
@@ -297,8 +310,16 @@ window.M = window.M || {};
       out.heal += e.heal || 0;
       out.lowHp += e.lowHp || 0;
       out.moveTrain += e.moveTrain || 0;
+      out.take += e.take || 0;
+      out.dmgAll += e.dmgAll || 0;
       for (const c of Object.keys(e.dmg || {})) out.dmg[c] = (out.dmg[c] || 0) + e.dmg[c];
+    };
+    const sect = M.SECTS[s.sect];
+    if (sect) {
+      for (const node of sect.nodes) if ((s.sectNodes || []).includes(node.id)) add(node.eff);
     }
+    const open = s.meridians || [];
+    for (const node of M.MERIDIAN.nodes) if (open.includes(node.id)) add(node.eff);
     return out;
   };
 
@@ -407,7 +428,7 @@ window.M = window.M || {};
     const ds = moveScoreOf(defender);
     const as = moveScoreOf(attacker);
     let raw = M.DODGE.base + M.DODGE.defWeight * ds - M.DODGE.atkWeight * as;
-    if (engine.duel && defender === engine.duel.player) raw += engine.sectBonuses().dodge;
+    if (engine.duel && defender === engine.duel.player) raw += engine.passiveBonuses().dodge;
     return Math.max(M.DODGE.min, Math.min(M.DODGE.max, Math.round(raw)));
   };
 
@@ -441,7 +462,7 @@ window.M = window.M || {};
     const cost = engine.drillCost(id);
     if ((s.coins || 0) < cost) return { ok: false, msg: `The drill costs ${cost} coins — you need ${cost - (s.coins || 0)} more.` };
     const before = rankOf(id);
-    const gain = 1 + (engine.sectBonuses().moveTrain || 0);
+    const gain = 1 + (engine.passiveBonuses().moveTrain || 0);
     s.coins -= cost;
     s.drills--;
     s.mastery[id] = (s.mastery[id] || 0) + gain;
@@ -449,6 +470,72 @@ window.M = window.M || {};
     engine.persist();
     engine.onChange();
     return { ok: true, gain, rank: after, rankUp: after > before, name: t.name };
+  };
+
+  /* ---------- meridians, insight and qi deviation ---------- */
+  engine.meridianOpen = function (id) {
+    return (engine.save.meridians || []).includes(id);
+  };
+
+  /* Insight buys the chain in order: the next meridian is always the locked one
+     right after the last open meridian. */
+  engine.openMeridian = function (id) {
+    const s = engine.save;
+    const nodes = M.MERIDIAN.nodes;
+    const i = nodes.findIndex(n => n.id === id);
+    if (i < 0) return { ok: false, msg: "Unknown meridian." };
+    const open = s.meridians || [];
+    if (open.includes(id)) return { ok: false, msg: "That meridian is already open." };
+    if (i > 0 && !open.includes(nodes[i - 1].id)) return { ok: false, msg: "Open the meridian before it first." };
+    if ((s.insight || 0) < M.MERIDIAN.cost) return { ok: false, msg: `Opening a meridian costs ${M.MERIDIAN.cost} insight.` };
+    s.insight -= M.MERIDIAN.cost;
+    s.meridians = open.concat(id);
+    engine.persist();
+    engine.onChange();
+    return { ok: true, node: nodes[i] };
+  };
+
+  /* Spend a training session to settle one stack of qi deviation. */
+  engine.settleBreath = function () {
+    const s = engine.save;
+    if (!((s.deviation || 0) > 0)) return { ok: false, msg: "Your qi flows clean." };
+    if ((s.drills || 0) < M.DEVIATION.settleDrills) return { ok: false, msg: "No training sessions — win a duel to earn more." };
+    s.drills -= M.DEVIATION.settleDrills;
+    s.deviation--;
+    engine.persist();
+    engine.onChange();
+    return { ok: true, left: s.deviation };
+  };
+
+  engine.canOverdraw = function () {
+    const d = engine.duel;
+    return !!(d && d.phase === "choose" && d.attacker === "player" &&
+      (engine.save.meridians || []).length >= M.MERIDIAN.overdrawAfter);
+  };
+
+  /* Overdraw: push qi past its limit for one turn. The draw can deviate, and a
+     deviation is written to the save, so it outlives the duel. */
+  engine.overdraw = function () {
+    const d = engine.duel;
+    if (!engine.canOverdraw()) return { ok: false, msg: "Open three meridians first." };
+    const p = d.player;
+    const add = Math.round(p.maxQi * M.DEVIATION.gain);
+    p.qi = Math.min(Math.round(p.maxQi * (1 + M.DEVIATION.gain)), p.qi + add);
+    log(`You force your meridians open. <span class="good">+${add} Qi</span> — the channels strain.`, "gold");
+    const rolled = Math.random() * 100 < M.DEVIATION.chance;
+    const stacks = engine.save.deviation || 0;
+    let gained = 0;
+    if (rolled && stacks < M.DEVIATION.max) {
+      engine.save.deviation = stacks + 1;
+      p.deviation = engine.save.deviation;
+      gained = 1;
+      log(`<span class="bad">Qi deviation!</span> Your breath scatters — ${Math.round(M.DEVIATION.qiCut * 100)}% max Qi and ${Math.round(M.DEVIATION.dmgCut * 100)}% damage per stack until it settles.`, "bad");
+      engine.persist();
+    } else if (rolled) {
+      log(`Your channels hold — the deviation finds no room left to take root.`, "good");
+    }
+    endTurn();
+    return { ok: true, gained, stack: engine.save.deviation || 0 };
   };
 
   engine.playerDefend = function (action) {
@@ -499,6 +586,7 @@ window.M = window.M || {};
     d.rival.stance = cfg.rival.stance || "balanced";
     d.rival.phase = 0;
     d.player.insight = d.insight;
+    d.player.deviation = engine.save.deviation || 0;
     for (const line of cfg.log || []) log(line[0], line[1]);
     engine.onChange();
     if (d.attacker === "rival") rivalAttack();
@@ -767,14 +855,14 @@ window.M = window.M || {};
 
     if (defId === "__guard" && defender.qi >= M.GUARD.cost) {
       defender.qi -= M.GUARD.cost;
-      const guardBonus = defender === d.player ? engine.sectBonuses().guard : 0;
+      const guardBonus = defender === d.player ? engine.passiveBonuses().guard : 0;
       mitigate = Math.max(0.2, M.GUARD.mitigate - guardBonus);
       special = "guard";
       defender.flow = Math.min(100, defender.flow + 5);
     } else if (defId === "__dodge") {
       const chance = engine.dodgeChance(defender, attacker);
       const art = bestMoveArt(defender);
-      if (defender === d.player && art) bumpMastery(art, 1 + (engine.sectBonuses().moveTrain || 0));
+      if (defender === d.player && art) bumpMastery(art, 1 + (engine.passiveBonuses().moveTrain || 0));
       if (defender.qi >= M.DODGE.cost) defender.qi -= M.DODGE.cost;
 
       if (Math.random() * 100 < chance) {
@@ -837,9 +925,15 @@ window.M = window.M || {};
       const sa = M.STANCES[attacker.stance] || M.STANCES.balanced;
       const sd = M.STANCES[defender.stance] || M.STANCES.balanced;
       dmg *= sa.deal * sd.take;
-      const sb = engine.sectBonuses();
-      if (attacker === d.player) dmg *= 1 + (sb.dmg[atkTech.cat] || 0);
-      if (defender === d.player && sb.lowHp && d.player.hp / d.player.maxHp < 0.4) dmg *= 1 - sb.lowHp;
+      const sb = engine.passiveBonuses();
+      if (attacker === d.player) {
+        dmg *= 1 + (sb.dmg[atkTech.cat] || 0) + (sb.dmgAll || 0);
+        dmg *= 1 - M.DEVIATION.dmgCut * Math.min(M.DEVIATION.max, d.player.deviation || 0);
+      }
+      if (defender === d.player) {
+        dmg *= 1 - (sb.take || 0);
+        if (sb.lowHp && d.player.hp / d.player.maxHp < 0.4) dmg *= 1 - sb.lowHp;
+      }
       if (d.mode === "tribulation" && attacker === d.player && d.player.insight > 0) {
         dmg *= 1 + 0.1 * Math.min(5, d.player.insight);
       }
@@ -992,6 +1086,12 @@ window.M = window.M || {};
 
     const faceBefore = engine.save.face || 0;
 
+    /* A victory steadies the breath and settles one stack of qi deviation. */
+    if (result === "win" && (engine.save.deviation || 0) > 0) {
+      engine.save.deviation--;
+      d.deviationEased = true;
+    }
+
     if (result === "forfeit") {
       const penalty = Math.round((engine.save.coins || 0) * 0.15);
       engine.save.coins = Math.max(0, (engine.save.coins || 0) - penalty);
@@ -1006,13 +1106,22 @@ window.M = window.M || {};
         engine.save.majorFails = 0;
         engine.save.breakthroughs++;
         engine.save.coins = (engine.save.coins || 0) + 30;
+        engine.save.insight = (engine.save.insight || 0) + M.INSIGHT.perRealm;
+        d.insightGained = M.INSIGHT.perRealm;
         addFace(M.FACE.breakthrough);
         if (engine.save.sect) { engine.save.sectPoints = (engine.save.sectPoints || 0) + 1; d.sectPoint = 1; }
         d.newRealm = M.realmAt(engine.save.realmLevel).name;
       } else {
         engine.save.losses++;
-        engine.save.majorFails = (engine.save.majorFails || 0) + 1;
-        if (result !== "forfeit") addFace(-4);
+        /* A forfeit never faced the demon, so it neither weakens it nor teaches. */
+        if (result !== "forfeit") {
+          engine.save.majorFails = (engine.save.majorFails || 0) + 1;
+          if (engine.save.majorFails <= M.INSIGHT.failCap) {
+            engine.save.insight = (engine.save.insight || 0) + M.INSIGHT.perFail;
+            d.insightGained = M.INSIGHT.perFail;
+          }
+          addFace(-4);
+        }
       }
       d.faceGain = (engine.save.face || 0) - faceBefore;
       engine.persist();

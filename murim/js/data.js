@@ -322,6 +322,39 @@ M.COOLDOWN = {
 /* The library: study an art you own between duels to build proficiency. */
 M.STUDY = { gain: 4, costByTier: { 1: 10, 2: 16, 3: 24 }, perTenProf: 4 };
 
+/* Insight: the lesson a failed tribulation leaves behind. Points persist in the
+   save, so today's failure pays for a meridian tomorrow. */
+M.INSIGHT = { perFail: 1, perRealm: 1, failCap: 3 };
+
+/* The twelve meridians: one ordered chain bought with insight, each a permanent
+   passive. Opening three lets qi be overdrawn in a duel. */
+M.MERIDIAN = {
+  cost: 1,
+  overdrawAfter: 3,
+  nodes: [
+    { id: "lung",          name: "Lung Meridian",          desc: "+6 max Qi",                                  eff: { qi: 6 } },
+    { id: "intestine",     name: "Large Intestine Meridian", desc: "+8 max HP",                                 eff: { hp: 8 } },
+    { id: "stomach",       name: "Stomach Meridian",        desc: "+2% damage with every art",                  eff: { dmgAll: 0.02 } },
+    { id: "spleen",        name: "Spleen Meridian",         desc: "Healing arts restore 6 more HP",            eff: { heal: 6 } },
+    { id: "heart",         name: "Heart Meridian",          desc: "+2 dodge",                                  eff: { dodge: 2 } },
+    { id: "smallintestine",name: "Small Intestine Meridian",desc: "+6 max Qi",                                  eff: { qi: 6 } },
+    { id: "bladder",       name: "Bladder Meridian",        desc: "+10 max HP",                                 eff: { hp: 10 } },
+    { id: "kidney",        name: "Kidney Meridian",         desc: "+3% damage with every art",                  eff: { dmgAll: 0.03 } },
+    { id: "pericardium",   name: "Pericardium Meridian",    desc: "Take 4% less damage",                       eff: { take: 0.04 } },
+    { id: "tripleburner",  name: "Triple Burner Meridian",  desc: "+8 max Qi · +2% damage",                    eff: { qi: 8, dmgAll: 0.02 } },
+    { id: "gallbladder",   name: "Gallbladder Meridian",    desc: "+2 dodge · +3% damage",                     eff: { dodge: 2, dmgAll: 0.03 } },
+    { id: "liver",         name: "Liver Meridian",          desc: "+12 max HP · +3% damage",                   eff: { hp: 12, dmgAll: 0.03 } }
+  ]
+};
+
+/* Overdrawing qi is the risk side of the tree: it can pass the limit for one
+   turn, but a failed draw leaves a deviation that follows you out of the duel. */
+M.DEVIATION = {
+  gain: 0.35, chance: 25, max: 3,
+  qiCut: 0.08, dmgCut: 0.05,
+  settleDrills: 1
+};
+
 M.AVATAR_COLORS = {
   skin: ["#f0c9a5", "#e2b98f", "#d2a17c", "#c99570", "#b98a66", "#a8794f"],
   hair: ["#101010", "#231c18", "#3a2c22", "#4a1212", "#2a1f33", "#8a8a8a", "#e8e3d6"],

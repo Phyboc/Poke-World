@@ -84,15 +84,22 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 - A ladder win pays coins, XP, one training session and Face, but never a draft or a sect point. A loss costs a little Face. Only your rank persists — a duel in progress is not saved.
 - The header shows your rank, and the **Ladder** tab beside **Home** opens the board.
 
+## Meridians and qi deviation
+
+- **Insight persists in the save.** A failed tribulation leaves 1 insight point for each of the first 3 attempts at a gate, and entering a new realm leaves 1 more. A clean run gathers 4 points; a struggling one gathers up to 16.
+- Insight buys the **twelve meridians**, an ordered chain on the home screen at 1 point each. Every meridian is a permanent passive: HP, Qi, all-art damage, healing, dodge or damage taken. They fold into `engine.passiveBonuses()` beside the sect lessons, so one aggregator feeds every passive in a duel.
+- With **3 meridians open** you may **overdraw** in a duel: spend the turn to push Qi 35% past its limit, with a 25% chance of a **qi deviation**. Each stack cuts 8% of max Qi and 5% of damage, up to 3. A won duel settles one stack, and so does 1 training session on the meridian card.
+- `save.insight`, `save.meridians` and `save.deviation` round-trip through export and import.
+
 ## Saves
 
 - Progress lives in `localStorage` under `murim_duel_v2`.
 - **Export Save** downloads a timestamped JSON file; **Import Save** validates and migrates it (rejects invalid files and newer versions).
-- Transfers include realm level, XP, major attempts, tokens, learned arts, mastery, avatar, coins, face, sect lessons, unread manual volumes and the rest of the item inventory.
+- Transfers include realm level, XP, major attempts, tokens, insight, open meridians, qi deviation stacks, learned arts, mastery, avatar, coins, face, sect lessons, unread manual volumes and the rest of the item inventory.
 
 ## In-game help
 
-- **Codex** (header button) explains the counter ring, guard/dodge, movement arts and the training yard, cooldowns and proficiency, the library, shelf and study, the ranking ladder, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
+- **Codex** (header button) explains the counter ring, guard/dodge, movement arts and the training yard, cooldowns and proficiency, the library, shelf and study, the ranking ladder, meridians and qi deviation, Flow, ultimates, sects, face, Qi, stances, realms and tokens.
 - A **first-duel tutorial** appears once on a new save and covers the same ground in four short steps.
 
 ## Roadmap

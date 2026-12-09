@@ -146,7 +146,8 @@ window.M = window.M || {};
 
   function plateHtml(f, side) {
     const hpPct = Math.max(0, f.hp / f.maxHp * 100);
-    const qiPct = Math.max(0, f.qi / f.maxQi * 100);
+    /* Overdrawn qi can pass the limit; the numbers show it, the bar stays full. */
+    const qiPct = Math.max(0, Math.min(100, f.qi / f.maxQi * 100));
     const stance = M.STANCES[f.stance] || M.STANCES.balanced;
     const realm = side === "ally" && M.engine.duel.mode !== "tribulation" ? M.engine.realm().name : "";
     const flowColor = f.lastSchool && M.CATS[f.lastSchool] ? M.CATS[f.lastSchool].color : "#56b8c9";
@@ -172,6 +173,18 @@ window.M = window.M || {};
     if (d.phase === "choose" && d.attacker === "player") {
       menu.innerHTML = `<div class="menu-head"><span class="sub">Your turn · strike</span><span class="menu-hint">Qi scales every art</span></div>`;
       menu.appendChild(techniqueGrid(d.player, id => M.engine.playerAttack(id), true));
+      if (M.engine.canOverdraw()) {
+        const row = el("div", "defend-actions");
+        const b = el("button", "btn", `Overdraw Qi · +${Math.round(M.DEVIATION.gain * 100)}% max Qi`);
+        b.disabled = d.player.qi >= d.player.maxQi;
+        b.title = `Spend your turn to force qi past its limit. ${M.DEVIATION.chance}% chance of a qi deviation: −${Math.round(M.DEVIATION.qiCut * 100)}% max Qi and −${Math.round(M.DEVIATION.dmgCut * 100)}% damage per stack until it settles.`;
+        b.addEventListener("click", () => {
+          const res = M.engine.overdraw();
+          if (!res.ok) toast(res.msg);
+        });
+        row.appendChild(b);
+        menu.appendChild(row);
+      }
     } else if (d.phase === "counter" && d.attacker === "rival") {
       const t = M.TECH[d.pending];
       const c = M.CATS[t.cat];
@@ -229,6 +242,8 @@ window.M = window.M || {};
     if (f.bleed > 0) items.push(`<span class="status bleed">Bleed ${f.bleed}</span>`);
     if (f.burn > 0) items.push(`<span class="status burn">Burn ${f.burn}</span>`);
     if (f.weaken > 0) items.push(`<span class="status weaken">Weakened ${f.weaken}</span>`);
+    if (f.qi > f.maxQi) items.push(`<span class="status overcharged">Overcharged</span>`);
+    if (f.deviation > 0) items.push(`<span class="status deviation">Deviation ${f.deviation}</span>`);
     return items.join("");
   }
 
@@ -237,7 +252,7 @@ window.M = window.M || {};
     const hurt = f.hp / f.maxHp < 0.35;
     const card = el("div", "fighter grow" + (active ? " active" : "") + (hit ? " got-hit" : ""));
     const hpPct = Math.max(0, f.hp / f.maxHp * 100);
-    const qiPct = Math.max(0, f.qi / f.maxQi * 100);
+    const qiPct = Math.max(0, Math.min(100, f.qi / f.maxQi * 100));
     const stance = M.STANCES[f.stance] || M.STANCES.balanced;
           const pop = hit
       ? (lastHit.kind === "miss"
@@ -435,6 +450,8 @@ window.M = window.M || {};
         ${d.faceGain ? `<div class="small" style="margin-top:6px;color:${d.faceGain > 0 ? "var(--gold)" : "#e6897f"}">Face ${d.faceGain > 0 ? "+" : ""}${d.faceGain}</div>` : ""}
         ${d.sectPoint ? `<div class="small" style="margin-top:4px;color:#8ee6a8">Sect lesson +${d.sectPoint}</div>` : ""}
         ${d.drillsGain ? `<div class="small" style="margin-top:4px;color:#9fd8e8">Training sessions +${d.drillsGain}</div>` : ""}
+        ${d.insightGained ? `<div class="small" style="margin-top:4px;color:#c9a24a">Insight +${d.insightGained}</div>` : ""}
+        ${d.deviationEased ? `<div class="small" style="margin-top:4px;color:#8ee6a8">Your breath settles — one qi deviation lifts</div>` : ""}
       </div>
     `;
 
@@ -573,8 +590,13 @@ window.M = window.M || {};
       <section class="codex-section">
         <h3>Cultivation realms</h3>
         <p>Winning duels grants <b>XP</b>. A full XP bar opens the next <b>minor stage</b> (Early → Middle → Late). At <b>Late</b> the bar stops at a <b>major gate</b>: finish every minor stage, then defeat your <b>Inner Demon</b> in a tribulation duel to enter the next major realm.</p>
-        <p>Every failed tribulation grants stacking <b>insight</b> — the demon returns 8% weaker and you deal 10% more damage per attempt. A rare <b>${M.TOKEN.name}</b> (5% drop from a stage win) bypasses a major gate outright.</p>
+        <p>Every failed tribulation grants stacking <b>insight</b> — the demon returns 8% weaker and you deal 10% more damage per attempt. The first ${M.INSIGHT.failCap} failures at each gate also leave <b>${M.INSIGHT.perFail} insight point</b> in your save, and each realm you enter leaves <b>${M.INSIGHT.perRealm}</b>; spend those on the meridians. A rare <b>${M.TOKEN.name}</b> (5% drop from a stage win) bypasses a major gate outright.</p>
         <p class="small muted">Now: <b>${realm.name}</b>${next ? ` · next ${next.name}` : " · peak of the mortal path"}.</p>
+      </section>
+      <section class="codex-section">
+        <h3>Meridians and qi deviation</h3>
+        <p><b>Insight persists</b> in the save. Spend ${M.MERIDIAN.cost} to open the next of the <b>twelve meridians</b> on the home screen — an ordered chain of permanent passives: HP, Qi, all-art damage, healing, dodge and damage taken. Points are earned from the tribulation, so a failure is never wasted.</p>
+        <p>With ${M.MERIDIAN.overdrawAfter} meridians open you may <b>overdraw</b> in a duel. It spends your turn, pushes Qi ${Math.round(M.DEVIATION.gain * 100)}% past its limit, and carries a ${M.DEVIATION.chance}% chance of a <b>qi deviation</b>. Each stack cuts ${Math.round(M.DEVIATION.qiCut * 100)}% of your max Qi and ${Math.round(M.DEVIATION.dmgCut * 100)}% of your damage, up to ${M.DEVIATION.max}. A won duel settles one stack; so does ${M.DEVIATION.settleDrills} training session on the meridian card.</p>
       </section>
       <section class="codex-section">
         <h3>Qi and stances</h3>
@@ -597,7 +619,7 @@ window.M = window.M || {};
       </section>
       <section class="codex-section tut-step">
         <h3>3 · Cultivate, then break through</h3>
-        <p>Duels grant <b>XP</b>. Fill the bar to advance a <b>minor stage</b>. At <b>Late</b>, a <b>major gate</b> opens: defeat your <b>Inner Demon</b> to enter the next realm. Failed attempts grant insight, and a rare <b>${M.TOKEN.name}</b> can skip a gate.</p>
+        <p>Duels grant <b>XP</b>. Fill the bar to advance a <b>minor stage</b>. At <b>Late</b>, a <b>major gate</b> opens: defeat your <b>Inner Demon</b> to enter the next realm. Failed attempts leave insight behind, which opens meridians between duels, and a rare <b>${M.TOKEN.name}</b> can skip a gate.</p>
       </section>
       <section class="codex-section tut-step">
         <h3>4 · Spend Qi wisely</h3>

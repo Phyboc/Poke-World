@@ -21,6 +21,7 @@ window.M = window.M || {};
     homeYard(panel, s);
     homeFace(panel, s);
     homeSect(panel, s);
+    homeMeridians(panel, s);
     homeShop(panel, s);
     homeShelf(panel, s);
     homeLibrary(panel, s);
@@ -63,7 +64,7 @@ window.M = window.M || {};
       <div>
         <div class="sub">Major breakthrough ready</div>
         <div class="bt-title">${next.majorName} · ${next.minorName}</div>
-        <div class="small muted">All minor stages complete. Face your inner demon to enter ${next.majorName}.${fails ? ` Past attempts: ${fails} — demon ${Math.min(48, fails * 8)}% weaker, +${Math.min(50, fails * 10)}% insight.` : ""}</div>
+        <div class="small muted">All minor stages complete. Face your inner demon to enter ${next.majorName}.${fails ? ` Past attempts: ${fails} — demon ${Math.min(48, fails * 8)}% weaker, +${Math.min(50, fails * 10)}% tribulation damage.` : ""}</div>
       </div>
       <button class="btn gold" id="btBtn">Face the Tribulation</button>
     `;
@@ -109,7 +110,7 @@ window.M = window.M || {};
   function homeYard(panel, s) {
     const yardMoves = s.learned.filter(id => M.TECH[id] && M.TECH[id].kind === "move");
     if (!yardMoves.length) return;
-    const trainBonus = M.engine.sectBonuses().moveTrain || 0;
+    const trainBonus = M.engine.passiveBonuses().moveTrain || 0;
     const yard = el("div", "yard-card");
     yard.innerHTML = `
       <div class="yard-head"><span class="sub">Training yard</span><span class="small muted">${s.drills || 0} sessions · ${s.coins || 0} coins</span></div>
@@ -187,6 +188,43 @@ window.M = window.M || {};
       }));
     }
     panel.appendChild(sectCard);
+  }
+
+  function homeMeridians(panel, s) {
+    const open = s.meridians || [];
+    const nodes = M.MERIDIAN.nodes;
+    const insight = s.insight || 0;
+    const dev = Math.max(0, Math.min(M.DEVIATION.max, s.deviation || 0));
+    const card = el("div", "sect-card meridian-card");
+    const devRow = dev > 0
+      ? `<div class="meridian-deviation">
+          <div class="small"><b>Qi deviation ×${dev}</b> — max Qi −${Math.round(M.DEVIATION.qiCut * 100 * dev)}% · damage −${Math.round(M.DEVIATION.dmgCut * 100 * dev)}% until it settles.</div>
+          <button class="btn" data-settle ${(s.drills || 0) >= M.DEVIATION.settleDrills ? "" : "disabled"}>Settle the Breath · ${M.DEVIATION.settleDrills} session</button>
+        </div>`
+      : "";
+    card.innerHTML = `
+      <div class="sect-head"><span class="sub">Meridians · insight</span><span class="small muted">${insight} insight · ${open.length} / ${nodes.length} open</span></div>
+      <div class="small muted">Insight is what a failed tribulation leaves behind: ${M.INSIGHT.perFail} point for each of your first ${M.INSIGHT.failCap} failures at a gate, and ${M.INSIGHT.perRealm} for every realm you enter. Spend ${M.MERIDIAN.cost} to open the next meridian in the chain. ${open.length >= M.MERIDIAN.overdrawAfter ? "Three are open, so you may <b>overdraw</b> qi in a duel." : `Open ${M.MERIDIAN.overdrawAfter} to overdraw qi in a duel.`}</div>
+      ${devRow}
+      <div class="sect-nodes meridian-grid">${nodes.map((n, i) => {
+        const has = open.includes(n.id);
+        const prev = i === 0 || open.includes(nodes[i - 1].id);
+        const avail = !has && prev && insight >= M.MERIDIAN.cost;
+        const action = has
+          ? `<span class="sect-owned">Open</span>`
+          : `<button class="btn" data-meridian="${n.id}" ${avail ? "" : "disabled"}>${prev ? `${M.MERIDIAN.cost} insight` : "Locked"}</button>`;
+        return `<div class="sect-node${has ? " owned" : ""}"><div class="sect-node-body"><div class="sect-node-name">${i + 1}. ${n.name}</div><div class="small muted">${n.desc}</div></div>${action}</div>`;
+      }).join("")}</div>`;
+    card.querySelectorAll("[data-meridian]").forEach(b => b.addEventListener("click", () => {
+      const res = M.engine.openMeridian(b.dataset.meridian);
+      toast(res.ok ? `${res.node.name} opens.` : res.msg);
+    }));
+    const settle = card.querySelector("[data-settle]");
+    if (settle) settle.addEventListener("click", () => {
+      const res = M.engine.settleBreath();
+      toast(res.ok ? (res.left ? `One deviation settles — ${res.left} remain.` : "Your qi flows clean again.") : res.msg);
+    });
+    panel.appendChild(card);
   }
 
   function homeShop(panel, s) {
