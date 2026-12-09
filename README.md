@@ -88,7 +88,7 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 
 - **Insight persists in the save.** A failed tribulation leaves 1 insight point for each of the first 3 attempts at a gate, and entering a new realm leaves 1 more. A clean run gathers 4 points; a struggling one gathers up to 16.
 - Insight buys the **twelve meridians**, an ordered chain on the home screen at 1 point each. Every meridian is a permanent passive: HP, Qi, all-art damage, healing, dodge or damage taken. They fold into `engine.passiveBonuses()` beside the sect lessons, so one aggregator feeds every passive in a duel.
-- With **3 meridians open** you may **overdraw** in a duel: spend the turn to push Qi 35% past its limit, with a 25% chance of a **qi deviation**. Each stack cuts 8% of max Qi and 5% of damage, up to 3. A won duel settles one stack, and so does 1 training session on the meridian card.
+- With **3 meridians open** you may **overdraw** in a duel: spend the turn to push Qi 35% past its limit, with a 25% chance of a **qi deviation**. Qi above the limit raises the Qi damage factor, so an overcharged art hits up to 16% harder; a breath or a hit refund tops the surplus up instead of clamping it away. A new stack narrows max Qi in the same duel, and each stack cuts 5% of damage, up to 3. A won duel settles one stack, and so does 1 training session on the meridian card.
 - `save.insight`, `save.meridians` and `save.deviation` round-trip through export and import.
 
 ## Saves

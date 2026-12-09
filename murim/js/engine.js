@@ -230,6 +230,12 @@ window.M = window.M || {};
     engine.duel.log.push({ html, cls: cls || "" });
   }
 
+  /* A refill tops up to the limit and keeps an overdraw's surplus up to its own cap. */
+  function gainQi(f, n) {
+    const cap = Math.round(f.maxQi * (1 + M.DEVIATION.gain));
+    f.qi = f.qi > f.maxQi ? Math.min(cap, f.qi + n) : Math.min(f.maxQi, f.qi + n);
+  }
+
   function makeFighter(name, hp, qi, techs, avatar) {
     return {
       name, hp, maxHp: hp, qi, maxQi: qi,
@@ -241,7 +247,7 @@ window.M = window.M || {};
 
   function useSupport(fighter, id) {
     const t = M.TECH[id];
-    if (t.recover) fighter.qi = Math.min(fighter.maxQi, fighter.qi + t.recover);
+    if (t.recover) gainQi(fighter, t.recover);
     if (t.heal) {
       const bonus = engine.duel && fighter === engine.duel.player ? engine.passiveBonuses().heal : 0;
       fighter.hp = Math.min(fighter.maxHp, fighter.hp + t.heal + bonus);
@@ -527,9 +533,12 @@ window.M = window.M || {};
     let gained = 0;
     if (rolled && stacks < M.DEVIATION.max) {
       engine.save.deviation = stacks + 1;
+      /* The stack bites now: the pool narrows and the surplus stays under its cap. */
+      p.maxQi = Math.max(1, Math.round(p.maxQi * (1 - M.DEVIATION.qiCut)));
+      p.qi = Math.min(p.qi, Math.round(p.maxQi * (1 + M.DEVIATION.gain)));
       p.deviation = engine.save.deviation;
       gained = 1;
-      log(`<span class="bad">Qi deviation!</span> Your breath scatters — ${Math.round(M.DEVIATION.qiCut * 100)}% max Qi and ${Math.round(M.DEVIATION.dmgCut * 100)}% damage per stack until it settles.`, "bad");
+      log(`<span class="bad">Qi deviation!</span> Your channels narrow at once — max Qi falls to ${p.maxQi}, and ${Math.round(M.DEVIATION.dmgCut * 100)}% damage per stack is lost until it settles.`, "bad");
       engine.persist();
     } else if (rolled) {
       log(`Your channels hold — the deviation finds no room left to take root.`, "good");
@@ -700,7 +709,7 @@ window.M = window.M || {};
     const d = engine.duel;
     if (!d || d.phase !== "choose" || d.attacker !== "player") return;
     if (id === "__breath") {
-      d.player.qi = Math.min(d.player.maxQi, d.player.qi + 22);
+      gainQi(d.player, 22);
       log(`You settle your breathing. <span class="good">+22 Qi</span>`, "good");
       endTurn();
       return;
@@ -792,7 +801,7 @@ window.M = window.M || {};
       return !isSupport(t) && t.cost <= r.qi && engine.techReady(r, id);
     });
     if (!options.length) {
-      r.qi = Math.min(r.maxQi, r.qi + 22);
+      gainQi(r, 22);
       log(`<b>${r.name}</b> gathers Qi.`, "gold");
       endTurn();
       return;
@@ -911,13 +920,15 @@ window.M = window.M || {};
     }
 
     const guardBreak = atkTech.effect === "guardBreak";
+    /* Qi held above the limit is an overdraw: it lifts the factor past 1. */
     const qFactor = attacker.qi / attacker.maxQi;
+    const qCap = 1 + M.DEVIATION.gain;
     let dmg, fizzle = false;
     if (attacker.qi < atkTech.cost) {
       dmg = 2; fizzle = true; attacker.qi = 0;
     } else {
       attacker.qi -= atkTech.cost;
-      dmg = powerOf(atkId) * (0.55 + 0.45 * Math.max(0, Math.min(1, qFactor)));
+      dmg = powerOf(atkId) * (0.55 + 0.45 * Math.max(0, Math.min(qCap, qFactor)));
       if (countered) dmg *= atkTech.ult ? 0.6 : 0.35;
       if (attacker.weaken > 0) dmg *= 0.75;
       if (attacker.focus > 0) { dmg *= 1.5; attacker.focus = 0; }
@@ -942,7 +953,7 @@ window.M = window.M || {};
     }
 
     defender.hp = Math.max(0, defender.hp - dmg);
-    defender.qi = Math.min(defender.maxQi, defender.qi + 6);
+    gainQi(defender, 6);
     if (attacker === d.player && !fizzle) {
       engine.save.coins = (engine.save.coins || 0) + Math.max(1, Math.round(dmg / 5));
     }

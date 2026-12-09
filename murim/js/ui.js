@@ -73,6 +73,8 @@ window.M = window.M || {};
   ui.render = function () {
     stopTimer();
     renderStats();
+    /* A duel owns the whole screen, so the shell compacts itself. */
+    document.body.classList.toggle("dueling", !!M.engine.duel);
     const app = $("#app");
     app.innerHTML = "";
     if (M.engine.duel) renderDuel(app);
@@ -113,6 +115,10 @@ window.M = window.M || {};
 
     const hudLog = stage.querySelector("#hudLog");
     hudLog.innerHTML = d.log.slice(-30).reverse().map(l => `<p class="${l.cls}">${l.html}</p>`).join("");
+    /* An empty log still has something to say. */
+    if (d.log.length <= 1 && d.phase === "choose") {
+      hudLog.innerHTML += `<p class="hud-hint">Choose an art. Countering the incoming school cuts its damage to 35% — the callout names it. Every art cools down after use, and the CD chip counts the turns left.</p>`;
+    }
     hudLog.scrollTop = 0;
 
     buildMenu(stage.querySelector("#hudMenu"), d);
@@ -140,7 +146,7 @@ window.M = window.M || {};
     return `<div class="sprite-box ${side}${hit ? " hit" : ""}${down}">
       ${pop}
       <div class="sprite-shadow"></div>
-      ${M.avatarSVG(f.avatar, { size: side === "foe" ? 148 : 158, mood: hurt ? "hurt" : "normal" })}
+      ${M.avatarSVG(f.avatar, { size: side === "foe" ? 124 : 132, mood: hurt ? "hurt" : "normal" })}
     </div>`;
   }
 
@@ -191,14 +197,15 @@ window.M = window.M || {};
       const school = Object.keys(M.BEATS).find(k => M.BEATS[k] === t.cat);
       const cs = M.CATS[school];
       const ownsCounter = d.player.techs.some(id => M.TECH[id] && (M.TECH[id].kind || "attack") === "attack" && M.TECH[id].cat === school);
-      menu.innerHTML = `
-        <div class="incoming">
+      /* Defence stacks the callout and defences beside the art grid, so the
+         six-second window never needs a scroll. */
+      const inc = el("div", "incoming");
+      inc.innerHTML = `
           <div class="inc-top"><span class="sub">Incoming</span><span class="inc-timer"><span id="timerText">${M.engine.COUNTER_SECONDS}</span>s</span></div>
           <div class="inc-name" style="color:${c.color}">${c.icon} ${t.name}</div>
           <div class="inc-sub">${catBadge(t.cat)} · counter with ${counterHint(t.cat)}</div>
           <div class="inc-callout"><b style="color:${cs.color}">${cs.icon} ${cs.name}</b> beats ${c.name}. ${ownsCounter ? "Use a <b>COUNTER</b>-marked art — any other attack takes full damage." : `You hold no ${cs.name} art — Guard or Dodge instead.`}</div>
-          <div class="timer"><i id="timerFill"></i></div>
-        </div>`;
+          <div class="timer"><i id="timerFill"></i></div>`;
 
       const actions = el("div", "defend-actions");
       const guard = el("button", "btn", `🛡 Guard · ${M.GUARD.cost} Qi`);
@@ -214,8 +221,13 @@ window.M = window.M || {};
 
       actions.appendChild(guard);
       actions.appendChild(dodge);
-      menu.appendChild(actions);
-      menu.appendChild(techniqueGrid(d.player, id => M.engine.playerCounter(id), false, t.cat));
+      const wrap = el("div", "counter-grid");
+      const left = el("div", "counter-left");
+      left.appendChild(inc);
+      left.appendChild(actions);
+      wrap.appendChild(left);
+      wrap.appendChild(techniqueGrid(d.player, id => M.engine.playerCounter(id), false, t.cat));
+      menu.appendChild(wrap);
       startTimer();
     } else if (d.phase === "counter") {
       menu.innerHTML = `<div class="menu-wait">Your rival studies your move…</div>`;
@@ -596,7 +608,7 @@ window.M = window.M || {};
       <section class="codex-section">
         <h3>Meridians and qi deviation</h3>
         <p><b>Insight persists</b> in the save. Spend ${M.MERIDIAN.cost} to open the next of the <b>twelve meridians</b> on the home screen — an ordered chain of permanent passives: HP, Qi, all-art damage, healing, dodge and damage taken. Points are earned from the tribulation, so a failure is never wasted.</p>
-        <p>With ${M.MERIDIAN.overdrawAfter} meridians open you may <b>overdraw</b> in a duel. It spends your turn, pushes Qi ${Math.round(M.DEVIATION.gain * 100)}% past its limit, and carries a ${M.DEVIATION.chance}% chance of a <b>qi deviation</b>. Each stack cuts ${Math.round(M.DEVIATION.qiCut * 100)}% of your max Qi and ${Math.round(M.DEVIATION.dmgCut * 100)}% of your damage, up to ${M.DEVIATION.max}. A won duel settles one stack; so does ${M.DEVIATION.settleDrills} training session on the meridian card.</p>
+        <p>With ${M.MERIDIAN.overdrawAfter} meridians open you may <b>overdraw</b> in a duel. It spends your turn, pushes Qi ${Math.round(M.DEVIATION.gain * 100)}% past its limit, and carries a ${M.DEVIATION.chance}% chance of a <b>qi deviation</b>. Qi held above the limit lifts the damage factor, so an overcharged art hits up to ${Math.round(((0.55 + 0.45 * (1 + M.DEVIATION.gain)) - 1) * 100)}% harder, and a breath or a hit refund tops it up instead of clamping it away. Each stack narrows max Qi on the spot and cuts ${Math.round(M.DEVIATION.dmgCut * 100)}% of your damage, up to ${M.DEVIATION.max}. A won duel settles one stack; so does ${M.DEVIATION.settleDrills} training session on the meridian card.</p>
       </section>
       <section class="codex-section">
         <h3>Qi and stances</h3>
