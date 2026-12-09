@@ -772,15 +772,15 @@ window.M = window.M || {};
       const t = M.TECH[id];
       return !t.ult && (t.kind || "attack") === "attack" && (t.tier || 1) <= tier;
     });
-    const kit = seededShuffle(pool, seed * 53 + 7).slice(0, 5);
+    const kit = seededShuffle(pool, seed * 53 + 7).slice(0, 6);
     kit.push(seededShuffle(["turtleneck", "closewounds", "goldenbell", "onepoint"], seed * 29 + 3)[0]);
     return kit;
   }
 
   function arenaFighter(seed, name, title, bg) {
     const ps = engine.playerStats();
-    const hpMul = 0.95 + 0.05 * (seed % 3);
-    const qiMul = 0.95 + 0.03 * (seed % 3);
+    const hpMul = 1 + 0.05 * (seed % 3);
+    const qiMul = 1 + 0.03 * (seed % 3);
     const pick = (list, mul) => list[(seed * mul) % list.length];
     return {
       name,
@@ -812,6 +812,10 @@ window.M = window.M || {};
     const c = M.CONTRACTS[i] || M.CONTRACTS[0];
     const seed = arenaSeed(i * 7 + 2);
     const r = arenaFighter(seed, M.LADDER.names[(seed + 5) % M.LADDER.names.length], "Contract Challenger", c.bg);
+    /* A rule that bans a defence is paid for by the challenger, not by the player. */
+    const mul = c.rival == null ? 1 : c.rival;
+    r.hp = Math.round(r.hp * mul);
+    r.qi = Math.round(r.qi * mul);
     r.intro = `The arena set this bout under the ${c.name} rule. ${c.desc}`;
     return r;
   };
@@ -898,14 +902,22 @@ window.M = window.M || {};
       return !t.ult && !t.sectOnly && (t.kind || "attack") === "attack" &&
         t.cat === sect.school && (t.tier || 1) <= tier;
     }).sort((a, b) => M.TECH[b].power - M.TECH[a].power);
-    const techs = pool.slice(0, 4);
+    /* Three arts of the school, two of other schools: a master reads wider than one style,
+       so the player cannot counter every strike with the school they share. */
+    const techs = pool.slice(0, 3);
+    const others = Object.keys(M.TECH).filter(id => {
+      const t = M.TECH[id];
+      return !t.ult && !t.sectOnly && (t.kind || "attack") === "attack" &&
+        t.cat !== sect.school && (t.tier || 1) <= tier && !techs.includes(id);
+    }).sort((a, b) => M.TECH[b].power - M.TECH[a].power);
+    techs.push(...others.slice(0, 2));
     if (sect.style && sect.style.art) techs.push(sect.style.art);
     techs.push("goldenbell", "closewounds");
     return {
       name: sect.master.name,
       title: sect.master.title,
-      hp: Math.round(ps.hp * 1.1),
-      qi: Math.round(ps.qi * 1.05),
+      hp: Math.round(ps.hp * 1.15),
+      qi: Math.round(ps.qi * 1.1),
       techs,
       stance: "balanced",
       bg: "temple",

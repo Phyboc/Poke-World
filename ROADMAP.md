@@ -15,6 +15,9 @@ Living plan for *Duel of the Martial Forest*. One item is built, verified and co
 - [x] **Foundations** — a generic `items` inventory in the save, the home screen split into `js/views.js` behind a `view` field, and a `d.mode` duel mode replacing the breakthrough flag, so the next feature adds data and a file instead of another block inside one function.
 - [x] **Manual shelf** — the peddler's stock became a real item rather than an instant art: a bought volume waits unread on the home-screen bookshelf inside the generic `items` map, reading it spends one training session (the yard's currency), and tier 3 volumes only surface for a Respected name (face 40). Legacy saves that carried a `manuals` array still import, since those arts were already learned.
 - [x] **Ranking ladder** — a second screen behind the `view` field (with a small view-driven nav), a `ladderRank` save field, and a `"ladder"` branch in `finish()` so ladder rewards never double-dip the trial's XP, purse or drafts. Challengers are generated from the rank and matched to the player's realm, so the board and the duel always agree.
+- [x] **The arena: contracts and the bracket** — a third view (`arena`) beside Home and Ladder, three one-duel contracts whose rule is enforced in the engine (`playerDefend` refuses the banned defence, so the console cannot bypass it), and a four-fighter bracket whose progress lives in `save.tournament` and survives a refresh. A rule that bans a defence gives the challenger 80–85% of the player's HP and Qi, so the contract is a harder read rather than a lost fight. Measured on a mid-game save (realm 7, nine arts, two sect lessons) over 40 duels each: Blade Only 100%, No Shield 65%, Swift Kill 80% under a 12-turn limit, bracket semi-final 88%.
+- [x] **Sect style branch and master trial** — each sect gains one three-node `style` branch behind a master duel. The master reads wider than one school (three school arts, two from other schools, the style art and two supports) at 115% HP and 110% Qi, so the player cannot counter every strike with the school they share; the same mid-game save wins 80% of master trials against 95% of trial stage 5. Style arts are `sectOnly`, so they never surface in drafts or the peddler, and `masters` migrates.
+- [x] **Alchemy and pills** — spirit herbs drop from 45% of wins and the herb basket sells one for 18 coins; three pills (Iron Bone +10 HP, Spirit Gathering +8 Qi, Five Venom +3% damage) brew for coins and herbs with caps of 10 / 10 / 6. `herbs` and `pills` migrate and clamp on import.
 - [x] **Meridians and qi deviation** — insight is promoted from the duel to `save.insight` (1 per failed gate attempt up to three, 1 per realm entered) and buys a twelve-node meridian chain at 1 point each. Sect lessons and meridians share one `engine.passiveBonuses()` aggregator, `dmgAll` and `take` join the damage pipeline, and three open meridians unlock an overdraw action (+35% max Qi for the turn, 25% deviation chance) whose deviation persists in the save as −8% max Qi and −5% damage per stack, settled by a win or a training session. Qi above the limit lifts the damage factor (a reference top of +16%), a refill tops the surplus up instead of clamping it, and a new stack narrows max Qi in the same duel.
 
 ## Sized against the current code
@@ -36,9 +39,9 @@ Sized against the build as it stands: `index.html`, `styles.css` (390 lines, 260
 | 1 | Manual library + study | Small–Medium | **Small — mostly shipped** | shelf as items, session cost, rare gate (3–5 h) |
 | 2 | Ranking ladder / contracts | Medium | **Medium (cheapest Medium)** | procedural rivals + a board view (1–2 d) |
 | 3 | Meridians & qi deviation | Medium | **Medium** | persistent insight + 2 combat hooks (1.5–2.5 d) |
-| 4 | Sect missions & tournament | Medium | **Medium–Large** | duel *modes* refactor + bracket state (2–3 d) |
-| 5 | Weapon styles & master | Medium | **Medium–Large, data-bound** | second node tree per school (2–3 d, ~70% authoring) |
-| 6 | Alchemy / pills | Medium–Large | **Medium for pills, Large with gathering** | items primitive + persistent buffs (2 d / 4–5 d) |
+| 4 | Sect missions & tournament | Medium | **Done** | arena view, contracts, bracket state in the save |
+| 5 | Weapon styles & master | Medium | **Done** | one style branch per sect behind a master duel |
+| 6 | Alchemy / pills | Medium–Large | **Done (pills)** | herbs, three capped pills, herb basket; gathering still waits on the map |
 | 7 | Faction reputation & war | Large | **Large, leaning XL** | second standing axis + tagged rivals + endings (4–6 d) |
 | 8 | Open city/jianghu map | Large | **XL** | needs the view layer before a line of content (1–2 wk) |
 
@@ -124,9 +127,9 @@ Effort: 1–2 weeks after the split.
 2. **Manual shelf delta (0.5 d)** — finishes a feature that already exists, and proves the inventory primitive.
 3. **Ranking ladder (1–2 d)** — highest value per line, because generated rivals already exist.
 4. **Meridians (1.5–2.5 d)** — establishes persistent insight and the save-persisted buff that pills need.
-5. **Tournament arc (2–3 d)** — modes and contracts, now that modes exist.
-6. **Weapon trees (2–3 d)** — mostly authoring.
-7. **Pills (2 d)** — inventory plus buffs, both primed by 1 and 4.
+5. ~~**Tournament arc (2–3 d)**~~ — **done**: the arena view, three contracts and the bracket.
+6. ~~**Weapon trees (2–3 d)**~~ — **done**: one style branch per sect behind the master trial.
+7. ~~**Pills (2 d)**~~ — **done**: herbs, three capped pills and the herb basket.
 8. **Factions (4–6 d)** → **Map (1–2 wk)** — the two that change the shape of the game, last.
 
 Rationale: 1 through 3 make the codebase cheaper for everything after them; 4 and 6 share the buff and tree machinery; 7 reuses 1 and 4; 8 depends on 2–5 existing so it can attach to parallel progression instead of replacing the trial.

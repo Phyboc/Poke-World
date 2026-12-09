@@ -87,7 +87,8 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 
 ## The arena
 
-- **Contracts** are single duels under one rule: Blade Only (no dodge), No Shield (no guard) and Swift Kill (win within 6 of your turns). A clean win pays coins, XP, face, training sessions and a sect point; Swift Kill pays nothing if the fight runs long.
+- **Contracts** are single duels under one rule: Blade Only (no dodge), No Shield (no guard) and Swift Kill (win within 12 of your turns). A clean win pays coins, XP, face, training sessions and a sect point; Swift Kill pays nothing if the fight runs long.
+- A rule that takes a defence away also takes strength off the challenger: No Shield fields 80% of your HP and Qi, Swift Kill 85%. The contract is a harder read, not a lost fight.
 - **The bracket** is four fighters in two rounds: semi-final, then final. The purse pays only at the final, and a loss closes the run. Bracket progress lives in the save (`tournament`), so a refresh between bouts keeps it.
 - Both tracks draw their fighters from your own realm, so they stay fair beside the trial and the ladder.
 

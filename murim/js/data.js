@@ -319,16 +319,18 @@ M.VIEWS = ["home", "arena", "ladder"];
 M.VIEW_LABELS = { home: "Home", arena: "Arena", ladder: "Ladder" };
 
 /* The arena: one-duel contracts under a rule, and a bracket of four.
-   A contract pays coins, XP, face and a sect point when its rule is kept. */
+   A contract pays coins, XP, face and a sect point when its rule is kept.
+   A rule that takes a defence away also takes strength off the challenger (rival),
+   so the contract is a harder read, not a lost fight. */
 M.CONTRACTS = [
-  { id: "nododge", name: "Blade Only", rule: "nododge", bg: "temple",
+  { id: "nododge", name: "Blade Only", rule: "nododge", bg: "temple", rival: 1,
     desc: "No dodging. Answer every strike with an art or with Guard.",
     coins: 30, xp: 28, face: 4, drills: 1 },
-  { id: "noguard", name: "No Shield", rule: "noguard", bg: "bamboo",
+  { id: "noguard", name: "No Shield", rule: "noguard", bg: "bamboo", rival: 0.8,
     desc: "No Guard. Read the strike with an art, or slip it with a dodge.",
     coins: 34, xp: 30, face: 4, drills: 1 },
-  { id: "swift", name: "Swift Kill", rule: "swift", turns: 6, bg: "night",
-    desc: "Win inside six of your turns. A longer fight fails the contract.",
+  { id: "swift", name: "Swift Kill", rule: "swift", turns: 12, bg: "night", rival: 0.85,
+    desc: "Win inside twelve of your turns. A longer fight fails the contract.",
     coins: 44, xp: 36, face: 6, drills: 2 }
 ];
 
