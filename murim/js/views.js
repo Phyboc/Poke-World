@@ -30,6 +30,7 @@ window.M = window.M || {};
     const trial = el("div", "panel compact trial-panel");
     homeTrial(trial, s);
     main.appendChild(trial);
+    homeRumor(main, s);
     homeGrudge(main, s);
 
     const foot = el("div", "foot-row");
@@ -230,6 +231,21 @@ window.M = window.M || {};
       if (unlocked) tile.addEventListener("click", () => openStance(r, st => M.engine.begin(i, st)));
       strip.appendChild(tile);
     });
+  }
+
+  function homeRumor(panel, s) {
+    const r = s.rumor ? M.engine.rumorById(s.rumor.id) : null;
+    const meta = s.rumor ? M.RIVALS[s.rumor.stage] : null;
+    if (!r || !meta) return;
+    const card = el("div", "token-card rumor-card");
+    card.innerHTML = `
+      <div>
+        <div class="sub">A rumor on the road</div>
+        <div class="bt-title">${r.name}</div>
+        <div class="small muted">${r.text} It holds for <b>stage ${s.rumor.stage + 1}</b> — ${meta.name}.</div>
+      </div>
+      <span class="rank-pill">one duel</span>`;
+    panel.appendChild(card);
   }
 
   function homeGrudge(panel, s) {

@@ -650,6 +650,11 @@ window.M = window.M || {};
         <p class="small muted">The grudge never blocks the trial. It is a side debt you may settle when you are ready.</p>
       </section>
       <section class="codex-section">
+        <h3>Road rumors</h3>
+        <p>Every trial win leaves one <b>rumor</b> on the home screen for the stage ahead. A rumor is free and holds for one duel at that stage: ${M.RUMORS.list.map(r => `<b>${r.name}</b> — ${r.text}`).join(" ")}</p>
+        <p class="small muted">The rumor is spent when the duel begins. Only the trial reads it, so the ladder, arena and grudges stay as they are.</p>
+      </section>
+      <section class="codex-section">
         <h3>Alchemy and pills</h3>
         <p><b>${M.HERB.name}s</b> drop from ${Math.round(M.HERB.dropChance * 100)}% of wins, whatever the mode. The herb basket on the home screen also sells one for ${M.HERB.price} coins. A <b>pill</b> is a permanent gain: pay the coins and the herbs, brew it once, and the effect stays.</p>
         <ul>${M.PILLS.map(p => `<li><b>${p.name}</b> — ${p.desc} (${p.coins} coins + ${p.herbs} herbs, up to ${p.max}).</li>`).join("")}</ul>

@@ -451,6 +451,8 @@ body.dueling .stats{display:none}
 .token-card .bt-title{color:#9fd6ff}
 .grudge-card{border-color:#9c4a44;background:linear-gradient(120deg,rgba(90,30,30,.42),rgba(20,24,34,.6));margin:4px 0 0}
 .grudge-card .bt-title{color:#ffb0a8}
+.rumor-card{border-color:#6f8a4f;background:linear-gradient(120deg,rgba(40,70,40,.42),rgba(20,24,34,.6));margin:4px 0 0}
+.rumor-card .bt-title{color:#bfe8a0}
 .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #codexBtn{padding:7px 12px;font-size:12px}
 .codex{max-width:680px;width:100%;max-height:86vh;display:flex;flex-direction:column}

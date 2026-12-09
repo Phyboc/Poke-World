@@ -33,6 +33,7 @@ window.M = window.M || {};
       treasures: [],
       equipped: { weapon: null, armor: null, talisman: null },
       nemesis: null,
+      rumor: null,
       items: {},
       ladderRank: 0,
       tournament: null,
@@ -102,6 +103,12 @@ window.M = window.M || {};
       const stage = Math.floor(raw.nemesis.stage);
       if (stage >= 0 && stage < M.RIVALS.length) {
         out.nemesis = { stage, boosts: Math.max(0, Math.min(M.NEMESIS.boosts, Math.floor(raw.nemesis.boosts || 0))) };
+      }
+    }
+    if (raw.rumor && typeof raw.rumor === "object") {
+      const stage = Math.floor(raw.rumor.stage);
+      if (stage >= 0 && stage < M.RIVALS.length && M.RUMORS.list.some(r => r.id === raw.rumor.id)) {
+        out.rumor = { id: raw.rumor.id, stage };
       }
     }
     if (Number.isFinite(raw.ladderRank)) out.ladderRank = Math.max(0, Math.floor(raw.ladderRank));
@@ -711,8 +718,30 @@ window.M = window.M || {};
   /* One constructor for every kind of duel; the mode supplies the opponent and its rewards.
      mode: "trial" fights M.RIVALS[index]; "tribulation" a breakthrough demon; "ladder" a ranked challenger.
      A new kind of duel (a contract, a bracket round) adds a mode, not another flag. */
+  function rumorById(id) {
+    return M.RUMORS.list.find(r => r.id === id) || null;
+  }
+  engine.rumorById = rumorById;
+
+  function landRumor(index) {
+    if (index >= M.RIVALS.length) return;
+    const list = M.RUMORS.list;
+    const prev = (engine.save.rumor || {}).id;
+    const pick = list.filter(r => r.id !== prev);
+    const r = (pick.length ? pick : list)[Math.floor(Math.random() * (pick.length || list.length))];
+    engine.save.rumor = { id: r.id, stage: index };
+  }
+
   function startDuel(cfg) {
     const ps = engine.playerStats();
+    /* A rumor on the road bends the next trial duel, then it is spent. */
+    const rumor = cfg.mode === "trial" && engine.save.rumor && engine.save.rumor.stage === cfg.rivalIndex
+      ? rumorById(engine.save.rumor.id) : null;
+    const foe = Object.assign({}, cfg.rival);
+    if (rumor) {
+      if (rumor.eff.rivalHp) foe.hp = Math.max(1, Math.round(foe.hp * rumor.eff.rivalHp));
+      if (rumor.eff.rivalQi) foe.qi = Math.max(1, Math.round(foe.qi * rumor.eff.rivalQi));
+    }
     const d = engine.duel = {
       rivalIndex: cfg.rivalIndex == null ? -1 : cfg.rivalIndex,
       mode: cfg.mode,
@@ -724,7 +753,7 @@ window.M = window.M || {};
       bracketRound: cfg.bracketRound == null ? null : cfg.bracketRound,
       turns: 0,
       player: makeFighter("You", ps.hp, ps.qi, engine.save.learned, engine.avatar()),
-      rival: makeFighter(cfg.rival.name, cfg.rival.hp, cfg.rival.qi, cfg.rival.techs, cfg.rival.avatar),
+      rival: makeFighter(foe.name, foe.hp, foe.qi, foe.techs, foe.avatar),
       stance: cfg.stance || "balanced",
       attacker: "player",
       phase: "choose",
@@ -738,7 +767,14 @@ window.M = window.M || {};
       lastHit: null
     };
     d.player.stance = d.stance;
-    d.rival.stance = cfg.rival.stance || "balanced";
+    d.rival.stance = (rumor && rumor.eff.rivalStance) || cfg.rival.stance || "balanced";
+    if (rumor) {
+      if (rumor.eff.playerFlow) d.player.flow = Math.min(100, d.player.flow + rumor.eff.playerFlow);
+      if (rumor.eff.playerQi) d.player.qi = Math.min(d.player.maxQi, d.player.qi + rumor.eff.playerQi);
+      if (rumor.eff.playerHp) d.player.hp = Math.min(d.player.maxHp, d.player.hp + rumor.eff.playerHp);
+      d.rumorUsed = rumor.id;
+      engine.save.rumor = null;
+    }
     d.rival.phase = 0;
     d.player.insight = d.insight;
     d.player.deviation = engine.save.deviation || 0;
@@ -1714,6 +1750,8 @@ window.M = window.M || {};
           engine.notify(`${item.grade} treasure obtained — ${item.name}.`);
         }
       }
+      /* The road ahead offers one new rumor. */
+      landRumor(d.rivalIndex + 1);
     } else {
       engine.save.losses++;
       if (result !== "forfeit") { engine.addXp(10); addFace(-M.FACE.loss); setNemesis(d.rivalIndex); }

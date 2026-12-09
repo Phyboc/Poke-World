@@ -98,6 +98,11 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 - A **trial loss leaves a name behind**. The rival who beat you waits on the home screen as a **grudge**: a rematch for 30 coins plus 6 per stage, 10 face and one training session. A win clears it; a forfeit keeps it but does not harden it.
 - Each further loss to the same rival makes that rival **6% stronger**, up to 3 times. The grudge never blocks the trial, and it lives in `save.nemesis` (`stage`, `boosts`), which migrates on load.
 
+## Road rumors
+
+- Each trial win turns up one **rumor** for the stage ahead: a beggar names an old wound (the rival starts at 90% HP), a drummer lends Flow (+25 at the start), a guard reports a rival who fights angry (their stance is Aggressive), or a drunk monk points out a short Qi pool (the rival starts at 85% Qi).
+- A rumor is free, holds for one duel at that stage, and is spent when the duel begins. It lives in `save.rumor` (`id`, `stage`) and migrates on load. Only the trial reads it; the ladder, arena and grudges are untouched.
+
 ## Alchemy and pills
 
 - **Spirit herbs** drop from 45% of wins, whatever the mode, and the home-screen herb basket sells one for 18 coins.

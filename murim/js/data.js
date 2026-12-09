@@ -446,6 +446,18 @@ M.TREASURES = {
   ]
 };
 
+/* Road rumors: a free tip that bends the next trial duel. One sits at a time,
+   and a win turns up a fresh one for the stage ahead. */
+M.RUMORS = {
+  price: 10,
+  list: [
+    { id: "oldwound", name: "An old wound",  text: "A beggar says the next rival still limps from an old wound.", eff: { rivalHp: 0.9 } },
+    { id: "surge",    name: "A war drum",    text: "A drummer in the square sets a rhythm that stays in your chest.", eff: { playerFlow: 25 } },
+    { id: "overreach", name: "An angry guard", text: "A guard says the next rival fights angry today, and angry fighters open up.", eff: { rivalStance: "aggressive" } },
+    { id: "shortqi",  name: "An empty palm",  text: "A drunk monk shows where the next rival keeps his qi — and where it is not.", eff: { rivalQi: 0.85 } }
+  ]
+};
+
 /* A grudge: the trial rival who last put you on the floor waits for a rematch.
    Every further loss to that rival hardens them, so the debt grows with time. */
 M.NEMESIS = {
