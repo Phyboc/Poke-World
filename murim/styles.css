@@ -26,8 +26,8 @@ body{
   min-height:100vh;
 }
 .vignette{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 180px rgba(0,0,0,.6);z-index:1}
-.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 46px;position:relative;z-index:2}
-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.wrap{max-width:1120px;margin:0 auto;padding:14px 16px 20px;position:relative;z-index:2}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
 .brand{display:flex;align-items:center;gap:12px}
 .seal{
   width:46px;height:46px;border-radius:11px;display:grid;place-items:center;
@@ -37,9 +37,33 @@ header{display:flex;align-items:center;justify-content:space-between;gap:14px;fl
 }
 h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .sub{font-size:11px;color:var(--muted);letter-spacing:.16em;text-transform:uppercase}
-.stats{display:flex;gap:9px;flex-wrap:wrap}
-.chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:12px;color:var(--muted)}
-.chip b{color:var(--paper);font-size:14px;margin-left:6px}
+/* Header stats: the realm leads, coins and face support it. */
+.stats{display:flex;gap:8px;align-items:stretch}
+.hstat{
+  display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.2;
+  padding:5px 12px;border-radius:11px;background:rgba(20,25,38,.8);border:1px solid var(--line);
+}
+.hstat-label{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.hstat b{font-size:13px;font-weight:800}
+.hstat-sub{font-size:9.5px;color:var(--muted);letter-spacing:.02em}
+.realm-stat{
+  border-color:rgba(217,178,92,.5);
+  background:linear-gradient(160deg,rgba(74,58,24,.85),rgba(20,24,36,.9));
+  box-shadow:0 0 0 1px rgba(217,178,92,.12),0 6px 16px rgba(0,0,0,.3);
+}
+.realm-stat b{color:#f2d98c;font-size:15px;letter-spacing:.02em}
+.realm-stat .hstat-sub{color:#c8b27a}
+.coin-stat{flex-direction:row;align-items:center;gap:7px}
+.coin-stat b{color:#f2d98c;font-size:16px;font-weight:900}
+.coin-stat .hstat-label{font-size:9px}
+.coin-dot{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9b0,#c9a24a 65%,#8a6f2a);box-shadow:0 0 8px rgba(217,178,92,.35)}
+.face-stat b{color:#e6c98a}
+@media(max-width:720px){
+  .stats{gap:6px;flex:1 1 100%}
+  .hstat{flex:1;padding:5px 9px}
+  .realm-stat b{font-size:13px}
+  .coin-stat b{font-size:14px}
+}
 .panel{
   background:linear-gradient(180deg,rgba(28,34,50,.94),rgba(18,22,33,.94));
   border:1px solid var(--line);border-radius:16px;padding:18px;
@@ -88,7 +112,83 @@ h1{font-size:19px;margin:0;letter-spacing:.09em;text-transform:uppercase}
 .badge.acting{color:var(--gold)}
 .go{margin-top:8px}
 .go .btn{padding:8px 12px;font-size:13px;width:100%}
-.home-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
+.home-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0}
+
+/* dashboard: path and the next duel on the left, record and folds on the right */
+.dash{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(310px,1fr);gap:14px;align-items:start}
+.dash-main,.dash-side{display:grid;gap:10px;min-width:0}
+.panel.compact{padding:12px}
+.section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.section-title{font-size:16px;font-weight:900;letter-spacing:.01em;margin-top:1px}
+.rank-pill{font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:rgba(0,0,0,.25);white-space:nowrap}
+.rank-pill.gold{border-color:rgba(217,178,92,.55);color:#f2d98c;background:rgba(90,70,26,.35)}
+.foot-row{display:flex;justify-content:flex-end}
+.foot-row .btn{padding:7px 12px;font-size:12px}
+
+/* the trial: one featured foe and a stage strip */
+.trial-panel{position:relative;overflow:hidden}
+.trial-panel::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(520px 200px at 100% 0%,rgba(217,178,92,.12),transparent 70%);
+}
+.trial-feature{
+  position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;
+  padding:12px;border-radius:13px;border:1px solid rgba(217,178,92,.42);
+  background:linear-gradient(120deg,rgba(90,70,26,.32),rgba(16,20,30,.72) 60%);
+}
+.feature-portrait .pixel-sprite{border-radius:10px;display:block;box-shadow:0 8px 18px rgba(0,0,0,.4)}
+.feature-name{font-weight:900;font-size:18px;letter-spacing:.01em}
+.feature-intro{margin-top:3px;line-height:1.45}
+.feature-go{padding:12px 20px;font-size:14px;white-space:nowrap}
+.stage-strip{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.stage-tile{
+  flex:1 1 44px;position:relative;display:grid;place-items:center;gap:0;min-width:0;overflow:hidden;
+  padding:3px 2px 2px;border-radius:9px;border:1px solid var(--line);background:#141926;
+  cursor:pointer;transition:.15s;
+}
+.stage-tile .pixel-sprite{border-radius:5px}
+.stage-tile:hover:not(:disabled){border-color:#3c496b;transform:translateY(-2px)}
+.stage-tile.locked{opacity:.45;cursor:not-allowed;border-style:dashed}
+.stage-tile.cur{border-color:var(--gold);background:linear-gradient(180deg,#2c2413,#191c28);box-shadow:0 0 0 1px rgba(217,178,92,.35),0 0 16px rgba(217,178,92,.2)}
+.stage-tile.done{opacity:.72}
+.stage-tile.done::after{content:"✓";position:absolute;top:1px;right:2px;font-size:8px;color:#8ee6a8}
+.tile-no{font-size:8.5px;color:var(--muted);letter-spacing:.04em}
+.stage-tile.cur .tile-no{color:#f2d98c;font-weight:800}
+.tile-veil{width:34px;height:34px;display:grid;place-items:center;border-radius:5px;background:#0d1017;color:#39415a;font-weight:800;font-size:13px}
+.stage-hint{margin-top:8px;line-height:1.45}
+
+/* record card */
+.face-note{margin-top:5px;line-height:1.45}
+.rec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.rec{display:flex;flex-direction:column;gap:1px;padding:6px 9px;border-radius:9px;background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.05)}
+.rec span{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rec b{font-size:14px;font-weight:800}
+.rec b.gold{color:#f2d98c}
+
+/* folds keep long management lists off the first screen */
+.fold{border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02);overflow:hidden}
+.fold[open]{border-color:#3c496b;background:rgba(255,255,255,.03)}
+.fold-sum{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#cfd4e0}
+.fold-sum::-webkit-details-marker{display:none}
+.fold-sum:hover{color:#fff}
+.fold-title{font-weight:800}
+.fold-badge{margin-left:auto;font-size:10px;letter-spacing:.02em;text-transform:none;color:var(--muted);white-space:nowrap}
+.fold-sum::after{content:"+";color:var(--gold);font-size:13px;font-weight:800;line-height:1}
+.fold[open] .fold-sum::after{content:"−"}
+.fold-body{padding:0 12px 12px}
+.fold-body .sect-card,.fold-body .yard-card,.fold-body .shop-card,.fold-body .move-card{border:0;background:none;padding:0;margin:0}
+.fold .sect-head,.fold .yard-head,.fold .shop-head{display:none}
+.fold-body .sect-opt{padding:10px}
+@media(max-width:1000px){
+  .dash{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .trial-feature{grid-template-columns:auto 1fr;gap:10px}
+  .feature-go{grid-column:1 / -1;width:100%}
+  .feature-name{font-size:16px}
+  .rec-grid{grid-template-columns:repeat(3,1fr)}
+  .stage-tile{flex:1 1 40px}
+}
 
 /* view tabs and the ladder board */
 .views{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -437,3 +537,76 @@ select{background:#1b2233;color:var(--paper);border:1px solid var(--line);border
   .choices{grid-template-columns:1fr}
   .vs{display:none}
 }
+
+/* phone: a shorter shell, and the folds pair up at the bottom */
+@media(max-width:720px){
+  .wrap{padding:10px 10px 16px}
+  header{gap:8px;margin-bottom:10px}
+  .brand{gap:9px}
+  .brand h1{font-size:15px;letter-spacing:.06em}
+  .brand .sub{display:none}
+  .seal{width:34px;height:34px;font-size:15px;border-radius:9px}
+  .hstat-sub{display:none}
+  .hstat{padding:4px 8px;gap:0}
+  .hstat b{font-size:12px}
+  .realm-stat b{font-size:13px}
+  #codexBtn{padding:5px 9px;font-size:11px}
+  .hero{gap:10px}
+  .hero-side{width:auto}
+  .hero-side .btn{width:auto;padding:7px 10px;font-size:12px}
+  .hero-name{font-size:17px}
+  .hero-portrait .pixel-sprite{width:72px !important;height:78px !important}
+  .feature-portrait .pixel-sprite{width:56px !important;height:61px !important}
+  .trial-feature{padding:10px}
+  .feature-name{font-size:15px}
+  .section-title{font-size:14px}
+}
+@media(max-width:560px){
+  .dash-side{grid-template-columns:1fr 1fr}
+  .fold-sum{padding:8px 9px;font-size:10px;gap:3px;flex-wrap:wrap;align-items:flex-start}
+  .fold-badge{width:100%;margin-left:0;padding-right:0;font-size:9px;white-space:normal}
+  .fold-body{padding:0 9px 9px}
+  .fold-body .yard-row,.fold-body .shop-row,.fold-body .sect-node{padding:7px 8px;font-size:12px}
+  .fold-body .sect-grid{grid-template-columns:1fr}
+  .stage-tile{flex:1 1 30px}
+  .stage-hint{display:none}
+  .tile-veil{width:28px;height:28px;font-size:11px}
+  .stage-tile .pixel-sprite{width:28px !important;height:31px !important}
+  .rec{padding:5px 7px}
+  .rec b{font-size:12px}
+  .rec span{font-size:8px}
+  .face-note{font-size:11px}
+  .foot-row{gap:6px}
+  .foot-row .btn{flex:1 1 auto;padding:7px 8px;font-size:11px}
+}
+@media(max-width:560px){
+  /* The record spans the row so the folds can pair up. */
+  .record-panel{grid-column:1 / -1}
+  .dash-main,.dash-side{gap:8px}
+}
+@media(max-width:720px){
+  /* keep the three plates and Codex on one row */
+  .header-right{width:100%;flex-wrap:nowrap;gap:6px;align-items:stretch}
+  .stats{flex:1 1 auto;min-width:0;flex-wrap:nowrap}
+  .hstat{min-width:0;flex:1 1 0;overflow:hidden}
+  .hstat b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
+  .realm-stat b{font-size:12px}
+  .coin-stat{flex:0 0 auto}
+  #codexBtn{flex:0 0 auto;align-self:center}
+}
+@media(max-width:560px){
+  /* The realm name gets its own row so it is never cut. */
+  .stats{flex-wrap:wrap}
+  .realm-stat{flex:1 1 100%}
+  .stage-tile{max-width:74px}
+}
+@media(max-width:560px){
+  /* Ten stages as two neat rows of five. */
+  .stage-strip{gap:5px}
+  .stage-tile{flex:1 1 calc(20% - 5px);max-width:none}
+}
+/* the ladder keeps the same compact shell */
+.ladder-panel .divider{margin:10px 0}
+.ladder-board{gap:8px;margin-top:10px}
+.ladder-row{padding:8px 12px}
+.ladder-row{padding:7px 12px}

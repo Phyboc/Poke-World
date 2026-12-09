@@ -9,26 +9,62 @@ window.M = window.M || {};
   const el = function (tag, cls, html) { return M.ui.el(tag, cls, html); };
   const toast = function (msg) { M.ui.toast(msg); };
 
-  /* ---------- home ---------- */
+  /* ---------- home ----------
+     The home screen is a dashboard, not a scroll: the path and the next duel
+     sit in the main column, and the long management lists fold away. */
   views.home = function (app) {
     const s = M.engine.save;
-    const panel = el("div", "panel home-panel");
-    homeHero(panel, s);
-    panel.appendChild(el("div", "divider"));
-    homeBreakthrough(panel, s);
-    homeToken(panel, s);
-    homeMoves(panel, s);
-    homeYard(panel, s);
-    homeFace(panel, s);
-    homeSect(panel, s);
-    homeMeridians(panel, s);
-    homeShop(panel, s);
-    homeShelf(panel, s);
-    homeLibrary(panel, s);
-    homeRivals(panel, s);
-    homeFoot(panel, s);
-    app.appendChild(panel);
+    const dash = el("div", "dash");
+    const main = el("div", "dash-main");
+    const side = el("div", "dash-side");
+    dash.appendChild(main);
+    dash.appendChild(side);
+    app.appendChild(dash);
+
+    const hero = el("div", "panel compact hero-panel");
+    homeHero(hero, s);
+    main.appendChild(hero);
+    homeBreakthrough(main, s);
+    homeToken(main, s);
+
+    const trial = el("div", "panel compact trial-panel");
+    homeTrial(trial, s);
+    main.appendChild(trial);
+
+    const foot = el("div", "foot-row");
+    homeFoot(foot, s);
+    main.appendChild(foot);
+
+    const record = el("div", "panel compact record-panel");
+    homeRecord(record, s);
+    side.appendChild(record);
+
+    const open = s.meridians || [];
+    fold(side, "Meridians", `${open.length} / ${M.MERIDIAN.nodes.length} · ${s.insight || 0} insight`, body => homeMeridians(body, s));
+    fold(side, "Sect", s.sect ? `${M.SECTS[s.sect].name} · ${s.sectPoints || 0} pt` : "not chosen", body => homeSect(body, s));
+    fold(side, "Peddler", `${M.engine.manualOffers().length} volumes · ${s.coins || 0} coins`, body => homeShop(body, s));
+    const moves = s.learned.filter(id => M.TECH[id] && M.TECH[id].kind === "move");
+    if (moves.length) {
+      fold(side, "Training yard", `${s.drills || 0} sessions`, body => homeYard(body, s));
+      fold(side, "Movement arts", `${moves.length} passive`, body => homeMoves(body, s));
+    }
+    fold(side, "Library", `${s.learned.length} arts studied`, body => homeLibrary(body, s));
+    const shelf = M.engine.manualShelf();
+    if (shelf.length) fold(side, "Bookshelf", `${shelf.length} unread`, body => homeShelf(body, s));
   };
+
+  /* A closed fold keeps a long list off the first screen. */
+  function fold(parent, title, badge, fill) {
+    const d = el("details", "fold");
+    const sum = el("summary", "fold-sum");
+    sum.innerHTML = `<span class="fold-title">${title}</span>${badge ? `<span class="fold-badge">${badge}</span>` : ""}`;
+    d.appendChild(sum);
+    const body = el("div", "fold-body");
+    d.appendChild(body);
+    parent.appendChild(d);
+    fill(body);
+    return d;
+  }
 
   function homeHero(panel, s) {
     const realm = M.realmAt(s.realmLevel);
@@ -37,7 +73,7 @@ window.M = window.M || {};
     const xpPct = maxed ? 100 : Math.min(100, s.xp / need * 100);
     const hero = el("div", "hero");
     hero.innerHTML = `
-      <div class="hero-portrait">${M.avatarSVG(M.engine.avatar(), { size: 116 })}</div>
+      <div class="hero-portrait">${M.avatarSVG(M.engine.avatar(), { size: 92 })}</div>
       <div class="hero-info">
         <div class="sub">Your path</div>
         <div class="hero-name">${realm.name}</div>
@@ -134,16 +170,62 @@ window.M = window.M || {};
     panel.appendChild(yard);
   }
 
-  function homeFace(panel, s) {
+  /* Standing and the trial are the two things a player checks first. */
+  function homeRecord(panel, s) {
     const face = s.face || 0;
-    const faceRank = M.engine.faceRank();
+    const rank = M.engine.faceRank();
     const nextRank = M.FACE_RANKS.find(r => r.at > face);
-    const faceCard = el("div", "face-card");
-    faceCard.innerHTML = `
-      <div class="face-head"><span class="sub">Face · ${faceRank.name}</span><span class="small muted">${face} / ${M.FACE.max}</span></div>
+    panel.innerHTML = `
+      <div class="section-head">
+        <div><div class="sub">Your standing</div><div class="section-title">${rank.name}</div></div>
+        <span class="rank-pill gold">Face ${face}</span>
+      </div>
       <div class="pbar flow face-bar"><i style="width:${face}%;background:linear-gradient(90deg,#c9a24a,#f2d98c)"></i></div>
-      <div class="small muted">${faceRank.discount}% manual discount · +${faceRank.purse}% duel purse${nextRank ? ` · next rank at ${nextRank.at}` : " · the forest knows your name"}</div>`;
-    panel.appendChild(faceCard);
+      <div class="small muted face-note">${rank.discount}% manual discount · +${rank.purse}% duel purse${nextRank ? ` · next rank at ${nextRank.at}` : " · the forest knows your name"}</div>
+      <div class="rec-grid">
+        <div class="rec"><span>Coins</span><b class="gold">${s.coins || 0}</b></div>
+        <div class="rec"><span>Trial</span><b>${Math.min(s.unlocked || 1, M.RIVALS.length)} / ${M.RIVALS.length}</b></div>
+        <div class="rec"><span>Ladder</span><b>#${(s.ladderRank || 0) + 1}</b></div>
+        <div class="rec"><span>Wins</span><b>${s.wins || 0}</b></div>
+        <div class="rec"><span>Losses</span><b>${s.losses || 0}</b></div>
+        <div class="rec"><span>Arts</span><b>${s.learned.length}</b></div>
+      </div>`;
+  }
+
+  function homeTrial(panel, s) {
+    const total = M.RIVALS.length;
+    const cur = Math.min(Math.max(0, (s.unlocked || 1) - 1), total - 1);
+    const foe = M.RIVALS[cur];
+    const again = (s.unlocked || 1) > total;
+    panel.innerHTML = `
+      <div class="section-head">
+        <div><div class="sub">The trial</div><div class="section-title">Stage ${cur + 1} of ${total}</div></div>
+        <span class="rank-pill">${cur} felled</span>
+      </div>
+      <div class="trial-feature">
+        <div class="feature-portrait">${M.avatarSVG(foe.avatar, { size: 72 })}</div>
+        <div class="feature-body">
+          <div class="feature-name">${foe.name}</div>
+          <div class="small muted">${foe.title} · HP ${foe.hp} · Qi ${foe.qi} · ${foe.techs.length} arts</div>
+          <div class="small muted feature-intro">${foe.intro}</div>
+        </div>
+        <button class="btn primary feature-go" id="trialBegin">${again ? "Duel Again" : "Begin Duel"}</button>
+      </div>
+      <div class="stage-strip" id="stageStrip"></div>
+      <div class="small muted stage-hint">Each win unlocks the next stage and grants a draft, face, training sessions and coins.</div>`;
+    panel.querySelector("#trialBegin").addEventListener("click", () => openStance(foe, st => M.engine.begin(cur, st)));
+    const strip = panel.querySelector("#stageStrip");
+    M.RIVALS.forEach((r, i) => {
+      const unlocked = i < (s.unlocked || 1);
+      const tile = el("button", "stage-tile" + (i === cur ? " cur" : "") + (unlocked ? "" : " locked") + (i < cur ? " done" : ""));
+      tile.innerHTML = unlocked
+        ? `${M.avatarSVG(r.avatar, { size: 34 })}<span class="tile-no">${i + 1}</span>`
+        : `<span class="tile-veil">?</span><span class="tile-no">${i + 1}</span>`;
+      tile.title = unlocked ? `${r.name} — ${r.title}` : "Sealed gate";
+      tile.disabled = !unlocked;
+      if (unlocked) tile.addEventListener("click", () => openStance(r, st => M.engine.begin(i, st)));
+      strip.appendChild(tile);
+    });
   }
 
   function homeSect(panel, s) {
@@ -301,35 +383,6 @@ window.M = window.M || {};
       toast(res.ok ? `${res.name}: +${res.gain} proficiency (${res.prof}/100 · CD ${res.cd}).` : res.msg);
     }));
     panel.appendChild(library);
-  }
-
-  function homeRivals(panel, s) {
-    const list = el("div", "rivals");
-    M.RIVALS.forEach((r, i) => {
-      const unlocked = i < s.unlocked;
-      const defeated = i < s.unlocked - 1;
-      const next = i === s.unlocked - 1;
-      const card = el("div", "rival" + (unlocked ? "" : " locked") + (next ? " next" : ""));
-      card.innerHTML = `
-        <div class="portrait">${unlocked ? M.avatarSVG(r.avatar, { size: 92 }) : `<div class="portrait-veil">?</div>`}</div>
-        <div class="rival-body">
-          <div class="stage">STAGE ${i + 1}</div>
-          <div class="name">${unlocked ? r.name : "Sealed Gate"}</div>
-          <div class="title">${unlocked ? r.title : "Defeat the prior foe"}</div>
-          <div class="small muted">HP ${unlocked ? r.hp : "—"} · Qi ${unlocked ? r.qi : "—"} · ${unlocked ? r.techs.length : "?"} arts</div>
-          ${defeated ? `<div class="badge">DEFEATED</div>` : ""}
-          <div class="go">
-            <button class="btn ${next ? "primary" : ""}" ${unlocked ? "" : "disabled"} data-rival="${i}">
-              ${defeated ? "Duel Again" : next ? "Begin Duel" : "Locked"}
-            </button>
-          </div>
-        </div>
-      `;
-      const btn = card.querySelector("button");
-      if (unlocked) btn.addEventListener("click", () => openStance(M.RIVALS[i], st => M.engine.begin(i, st)));
-      list.appendChild(card);
-    });
-    panel.appendChild(list);
   }
 
   function homeFoot(panel, s) {

@@ -29,17 +29,28 @@ window.M = window.M || {};
     if (timer) { clearInterval(timer); timer = null; }
   }
 
+  /* One lead stat, two supporting stats. The rest of the record lives on the home card. */
   function renderStats() {
     const s = M.engine.save;
+    const realm = M.realmAt(s.realmLevel);
+    const need = M.xpNeeded(s.realmLevel);
+    const peaked = s.realmLevel >= M.MAX_LEVEL;
     $("#stats").innerHTML = `
-      <div class="chip">Realm<b>${M.realmAt(s.realmLevel).name}</b></div>
-      <div class="chip">Wins<b>${s.wins}</b></div>
-      <div class="chip">Losses<b>${s.losses}</b></div>
-      <div class="chip">Techniques<b>${s.learned.length}</b></div>
-      <div class="chip">Coins<b>${s.coins || 0}</b></div>
-      <div class="chip">Face<b>${s.face || 0} · ${M.engine.faceRank().name}</b></div>
-      <div class="chip">Trial<b>${Math.min(s.unlocked, M.RIVALS.length)} / ${M.RIVALS.length}</b></div>
-      <div class="chip">Ladder<b>#${(s.ladderRank || 0) + 1}</b></div>
+      <div class="hstat realm-stat">
+        <span class="hstat-label">Realm</span>
+        <b>${realm.name}</b>
+        <span class="hstat-sub">${peaked ? "peak of the path" : `${s.xp} / ${need} XP`}</span>
+      </div>
+      <div class="hstat coin-stat">
+        <span class="coin-dot"></span>
+        <b>${s.coins || 0}</b>
+        <span class="hstat-label">coins</span>
+      </div>
+      <div class="hstat face-stat">
+        <span class="hstat-label">Face</span>
+        <b>${M.engine.faceRank().name}</b>
+        <span class="hstat-sub">${s.face || 0} / ${M.FACE.max}</span>
+      </div>
     `;
   }
 
