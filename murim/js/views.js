@@ -48,6 +48,7 @@ window.M = window.M || {};
       fold(side, "Training yard", `${s.drills || 0} sessions`, body => homeYard(body, s));
       fold(side, "Movement arts", `${moves.length} passive`, body => homeMoves(body, s));
     }
+    fold(side, "Alchemy", `${s.herbs || 0} herbs`, body => homeAlchemy(body, s));
     fold(side, "Library", `${s.learned.length} arts studied`, body => homeLibrary(body, s));
     const shelf = M.engine.manualShelf();
     if (shelf.length) fold(side, "Bookshelf", `${shelf.length} unread`, body => homeShelf(body, s));
@@ -341,6 +342,33 @@ window.M = window.M || {};
     if (settle) settle.addEventListener("click", () => {
       const res = M.engine.settleBreath();
       toast(res.ok ? (res.left ? `One deviation settles — ${res.left} remain.` : "Your qi flows clean again.") : res.msg);
+    });
+    panel.appendChild(card);
+  }
+
+  function homeAlchemy(panel, s) {
+    const herbs = s.herbs || 0;
+    const card = el("div", "yard-card");
+    card.innerHTML = `
+      <div class="yard-head"><span class="sub">Alchemy · pills</span><span class="small muted">${herbs} herbs · ${s.coins || 0} coins</span></div>
+      <div class="small muted">A pill is a permanent gain: brew it once and the effect stays. Spirit herbs drop from ${Math.round(M.HERB.dropChance * 100)}% of wins, and the herb basket sells one for ${M.HERB.price} coins.</div>
+      <div class="yard-list">${M.PILLS.map(p => {
+        const taken = M.engine.pillsTaken(p.id);
+        const full = taken >= p.max;
+        const can = !full && herbs >= p.herbs && (s.coins || 0) >= p.coins;
+        return `<div class="yard-row"><div class="yard-body">
+            <div class="yard-name">${p.name} <span class="small muted">${taken} / ${p.max}</span></div>
+            <div class="small muted">${p.desc} · ${p.coins} coins + ${p.herbs} herbs</div>
+          </div><button class="btn" data-pill="${p.id}" ${can ? "" : "disabled"}>${full ? "Full" : "Brew"}</button></div>`;
+      }).join("")}</div>
+      <div class="style-gate"><button class="btn ghost" id="buyHerb">Buy one herb · ${M.HERB.price} coins</button><span class="small muted">Herbs taste bitter, but they keep.</span></div>`;
+    card.querySelectorAll("[data-pill]").forEach(b => b.addEventListener("click", () => {
+      const res = M.engine.brewPill(b.dataset.pill);
+      toast(res.ok ? `${res.name} brewed — ${res.desc}.` : res.msg);
+    }));
+    card.querySelector("#buyHerb").addEventListener("click", () => {
+      const res = M.engine.buyHerb();
+      if (!res.ok) toast(res.msg);
     });
     panel.appendChild(card);
   }

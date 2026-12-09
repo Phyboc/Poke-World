@@ -332,6 +332,15 @@ M.CONTRACTS = [
     coins: 44, xp: 36, face: 6, drills: 2 }
 ];
 
+/* Alchemy: spirit herbs drop from wins, and a pill is a permanent stat gain.
+   Every pill has a cap, so coins buy a floor of power, never a runaway. */
+M.HERB = { name: "Spirit Herb", dropChance: 0.45, price: 18 };
+M.PILLS = [
+  { id: "bone",   name: "Iron Bone Pill",        desc: "+10 max HP, permanently",        coins: 40, herbs: 2, max: 10, eff: { hp: 10 } },
+  { id: "spirit", name: "Spirit Gathering Pill", desc: "+8 max Qi, permanently",         coins: 40, herbs: 2, max: 10, eff: { qi: 8 } },
+  { id: "venom",  name: "Five Venom Pill",       desc: "+3% damage with every art",      coins: 70, herbs: 3, max: 6,  eff: { dmgAll: 0.03 } }
+];
+
 /* The tournament is a bracket of four: you fight the semi-final, then the final.
    Progress lives in the save, so a refresh mid-bracket does not lose the run. */
 M.TOURNAMENT = { purse: 70, xp: 70, face: 10, drills: 2, xpRound: 20 };

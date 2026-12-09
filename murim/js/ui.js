@@ -497,6 +497,7 @@ window.M = window.M || {};
         ${d.sectPoint ? `<div class="small" style="margin-top:4px;color:#8ee6a8">Sect lesson +${d.sectPoint}</div>` : ""}
         ${d.drillsGain ? `<div class="small" style="margin-top:4px;color:#9fd8e8">Training sessions +${d.drillsGain}</div>` : ""}
         ${d.insightGained ? `<div class="small" style="margin-top:4px;color:#c9a24a">Insight +${d.insightGained}</div>` : ""}
+        ${d.herbGain ? `<div class="small" style="margin-top:4px;color:#8ee6a8">${M.HERB.name} +${d.herbGain}</div>` : ""}
         ${d.deviationEased ? `<div class="small" style="margin-top:4px;color:#8ee6a8">Your breath settles — one qi deviation lifts</div>` : ""}
       </div>
     `;
@@ -633,6 +634,12 @@ window.M = window.M || {};
           <li><b>The bracket</b> — four fighters, two bouts: semi-final, then final. The purse (${M.TOURNAMENT.purse} coins and ${M.TOURNAMENT.xp} XP) pays only at the final, and a loss closes the run. Bracket progress is saved, so a refresh between bouts keeps it.</li>
         </ul>
         <p class="small muted">The arena never advances the trial and never offers a draft. It is where a stalled run earns coins and face.</p>
+      </section>
+      <section class="codex-section">
+        <h3>Alchemy and pills</h3>
+        <p><b>${M.HERB.name}s</b> drop from ${Math.round(M.HERB.dropChance * 100)}% of wins, whatever the mode. The herb basket on the home screen also sells one for ${M.HERB.price} coins. A <b>pill</b> is a permanent gain: pay the coins and the herbs, brew it once, and the effect stays.</p>
+        <ul>${M.PILLS.map(p => `<li><b>${p.name}</b> — ${p.desc} (${p.coins} coins + ${p.herbs} herbs, up to ${p.max}).</li>`).join("")}</ul>
+        <p class="small muted">Each pill has a cap, so coins buy a floor of power rather than a runaway. Pills feed the same passive pool as sect lessons and meridians.</p>
       </section>
       <section class="codex-section">
         <h3>Flow and school ultimates</h3>

@@ -28,6 +28,8 @@ window.M = window.M || {};
       sectPoints: 0,
       sectNodes: [],
       masters: [],
+      herbs: 0,
+      pills: {},
       items: {},
       ladderRank: 0,
       tournament: null,
@@ -76,6 +78,13 @@ window.M = window.M || {};
     }
     if (Array.isArray(raw.masters)) {
       out.masters = raw.masters.filter(id => M.SECTS[id]);
+    }
+    if (Number.isFinite(raw.herbs)) out.herbs = Math.max(0, Math.floor(raw.herbs));
+    if (raw.pills && typeof raw.pills === "object" && !Array.isArray(raw.pills)) {
+      for (const p of M.PILLS) {
+        const n = Math.floor(raw.pills[p.id] || 0);
+        if (n > 0) out.pills[p.id] = Math.min(p.max, n);
+      }
     }
     if (Number.isFinite(raw.ladderRank)) out.ladderRank = Math.max(0, Math.floor(raw.ladderRank));
     if (raw.tournament && typeof raw.tournament === "object" && Array.isArray(raw.tournament.foes)) {
@@ -336,6 +345,11 @@ window.M = window.M || {};
       for (const node of sect.nodes) if ((s.sectNodes || []).includes(node.id)) add(node.eff);
       if (sect.style) for (const node of sect.style.nodes) if ((s.sectNodes || []).includes(node.id)) add(node.eff);
     }
+    /* Pills are permanent: each one taken adds its effect again, up to its cap. */
+    for (const p of M.PILLS) {
+      const n = Math.min(p.max, Math.floor((s.pills || {})[p.id] || 0));
+      for (let i = 0; i < n; i++) add(p.eff);
+    }
     const open = s.meridians || [];
     for (const node of M.MERIDIAN.nodes) if (open.includes(node.id)) add(node.eff);
     return out;
@@ -535,6 +549,38 @@ window.M = window.M || {};
     engine.persist();
     engine.onChange();
     return { ok: true, node: nodes[i] };
+  };
+
+  /* ---------- alchemy ---------- */
+  engine.pillsTaken = function (id) {
+    return Math.floor((engine.save.pills || {})[id] || 0);
+  };
+
+  engine.buyHerb = function () {
+    const s = engine.save;
+    if ((s.coins || 0) < M.HERB.price) return { ok: false, msg: `A ${M.HERB.name.toLowerCase()} costs ${M.HERB.price} coins.` };
+    s.coins -= M.HERB.price;
+    s.herbs = (s.herbs || 0) + 1;
+    engine.persist();
+    engine.onChange();
+    return { ok: true };
+  };
+
+  /* Brewing is the whole recipe: pay coins and herbs, take the pill at once. */
+  engine.brewPill = function (id) {
+    const p = M.PILLS.find(x => x.id === id);
+    if (!p) return { ok: false, msg: "Unknown pill." };
+    const s = engine.save;
+    s.pills = s.pills || {};
+    if (engine.pillsTaken(id) >= p.max) return { ok: false, msg: "You have taken all of this pill." };
+    if ((s.herbs || 0) < p.herbs) return { ok: false, msg: `Brewing needs ${p.herbs} ${M.HERB.name.toLowerCase()}${p.herbs === 1 ? "" : "s"}.` };
+    if ((s.coins || 0) < p.coins) return { ok: false, msg: `Brewing needs ${p.coins} coins.` };
+    s.herbs -= p.herbs;
+    s.coins -= p.coins;
+    s.pills[id] = engine.pillsTaken(id) + 1;
+    engine.persist();
+    engine.onChange();
+    return { ok: true, name: p.name, desc: p.desc };
   };
 
   /* Spend a training session to settle one stack of qi deviation. */
@@ -1330,6 +1376,12 @@ window.M = window.M || {};
       engine.save.coins = Math.max(0, (engine.save.coins || 0) - penalty);
       d.penalty = penalty;
       addFace(-M.FACE.forfeit);
+    }
+
+    /* A win turns up a spirit herb now and then, whatever the mode. */
+    if (result === "win" && Math.random() < M.HERB.dropChance) {
+      engine.save.herbs = (engine.save.herbs || 0) + 1;
+      d.herbGain = 1;
     }
 
     if (d.mode === "tribulation") {

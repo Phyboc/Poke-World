@@ -91,6 +91,12 @@ Four rivals are **multi-phase bosses** (Iron Monk, Crimson Swordsman, Sword Sain
 - **The bracket** is four fighters in two rounds: semi-final, then final. The purse pays only at the final, and a loss closes the run. Bracket progress lives in the save (`tournament`), so a refresh between bouts keeps it.
 - Both tracks draw their fighters from your own realm, so they stay fair beside the trial and the ladder.
 
+## Alchemy and pills
+
+- **Spirit herbs** drop from 45% of wins, whatever the mode, and the home-screen herb basket sells one for 18 coins.
+- **Pills** are permanent gains: pay coins and herbs, brew once, and the effect stays. Iron Bone (+10 max HP), Spirit Gathering (+8 max Qi) and Five Venom (+3% damage with every art).
+- Each pill has a cap (10 / 10 / 6), so coins buy a floor of power rather than a runaway. Pills feed the same passive pool as sect lessons and meridians, and both fields migrate with the save.
+
 ## Meridians and qi deviation
 
 - **Insight persists in the save.** A failed tribulation leaves 1 insight point for each of the first 3 attempts at a gate, and entering a new realm leaves 1 more. A clean run gathers 4 points; a struggling one gathers up to 16.
